@@ -16,6 +16,8 @@
   --app-pause-bg: #d7e8e6;
   --app-danger: #8d342c;
   --app-ok: #1d6b45;
+  --app-ring-study: #148a42;
+  --app-ring-pause: #e0a116;
   --app-shadow: 0 16px 40px rgba(68, 44, 18, 0.08);
 }
 
@@ -33,6 +35,8 @@
   --app-pause-bg: #163033;
   --app-danger: #f0a099;
   --app-ok: #8ed0ad;
+  --app-ring-study: #46d484;
+  --app-ring-pause: #f2c85a;
   --app-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
 }
 
@@ -274,6 +278,20 @@ textarea.field {
   margin-inline: auto;
 }
 
+@media (max-width: 480px) {
+  .total-clock {
+    width: min(100%, 14.25rem);
+  }
+
+  .timer-reached .bell-banner {
+    margin-bottom: 0.35rem;
+  }
+
+  .timer-reached .total-clock {
+    width: min(100%, 12.5rem);
+  }
+}
+
 .total-clock-copy {
   position: absolute;
   inset: 15%;
@@ -302,25 +320,26 @@ textarea.field {
 }
 
 .clock-track,
-.clock-progress {
+.clock-arc {
   fill: none;
-  stroke-width: 6;
+  stroke-width: 8;
 }
 
 .clock-track {
   stroke: var(--app-line);
 }
 
-.clock-progress {
-  stroke: var(--app-study);
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 50% 50%;
-  transition: stroke-dashoffset 0.2s linear;
+.clock-arc {
+  stroke-linecap: butt;
+  stroke-linejoin: round;
 }
 
-.clock-progress-done {
-  stroke: var(--app-ok);
+.clock-arc-study {
+  stroke: var(--app-ring-study);
+}
+
+.clock-arc-pause {
+  stroke: var(--app-ring-pause);
 }
 
 .counter {
@@ -399,6 +418,106 @@ textarea.field {
 .bell-icon {
   transform-origin: top center;
   animation: campanella 1s ease-in-out 2;
+}
+
+.install-card {
+  padding: 0.65rem 0.9rem 0.6rem;
+  margin-bottom: 0.75rem;
+  scroll-margin-top: 4.5rem;
+}
+
+.install-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+}
+
+.install-title {
+  margin: 0;
+  font-family: "Fraunces Variable", "Fraunces", ui-serif, Georgia, serif;
+  font-size: 1.28rem;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.install-lead,
+.install-note {
+  margin: 0.2rem 0 0;
+  color: var(--app-muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.install-steps {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.install-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  line-height: 1.35;
+}
+
+.install-index {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: 0.05rem;
+  border-radius: 999px;
+  background: var(--app-fg);
+  color: var(--app-bg);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.install-action {
+  margin-top: 0.7rem;
+  min-height: 2.75rem;
+}
+
+.install-step-copy {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.install-share {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.install-dismiss {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 2.5rem;
+  margin-top: 0;
+  border: 0;
+  background: transparent;
+  padding: 0.2rem 0;
+  color: var(--app-muted);
+  font-size: 0.92rem;
+  font-weight: 650;
+  text-align: right;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.install-dismiss:hover {
+  color: var(--app-fg);
 }
 
 .fab {
@@ -672,7 +791,6 @@ textarea.field {
 @media (prefers-reduced-motion: reduce) {
   .bell-icon,
   .btn,
-  .clock-progress,
   .page-enter-active,
   .page-leave-active,
   .drawer-enter-active,

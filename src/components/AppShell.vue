@@ -2,6 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { appError, clearError } from '../composables/appError'
+import InstallPrompt from './InstallPrompt.vue'
 import Sidebar from './Sidebar.vue'
 
 const route = useRoute()
@@ -58,6 +59,7 @@ onBeforeUnmount(() => {
             </svg>
           </button>
         </div>
+        <InstallPrompt />
         <router-view v-slot="{ Component }">
           <transition name="page" mode="out-in">
             <component :is="Component" />

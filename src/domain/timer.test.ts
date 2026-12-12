@@ -9,6 +9,7 @@ import {
   isUsableActiveSession,
   markBell,
   pauseSession,
+  phaseActionLabel,
   resumeSession,
   sumSegments,
   totalElapsed,
@@ -80,6 +81,34 @@ describe('timer math', () => {
     expect(snap.pauseMs).toBe(6_500)
     expect(snap.totalMs).toBe(9_000)
     expect(snap.studyMs + snap.pauseMs).toBe(snap.totalMs)
+  })
+
+  it('labels the single control Start, Pausa, or Riprendi', () => {
+    expect(phaseActionLabel('idle')).toBe('Start')
+    expect(phaseActionLabel('study')).toBe('Pausa')
+    expect(phaseActionLabel('pause')).toBe('Riprendi')
+  })
+
+  it('opens study again when the session is idle, without moving the start', () => {
+    const session = createSession({
+      id: 'idle',
+      subject: 'Logica',
+      plannedDurationMs: HOUR,
+      nowMs: 0,
+    })
+    const idle = {
+      ...session,
+      segments: [{ kind: 'study' as const, startMs: 0, endMs: 4_000 }],
+    }
+    expect(currentPhase(idle.segments)).toBe('idle')
+
+    const resumed = resumeSession(idle, 9_000)
+    expect(resumed.startedAt).toBe(0)
+    expect(currentPhase(resumed.segments)).toBe('study')
+    expect(resumed.segments.at(-1)).toEqual({ kind: 'study', startMs: 9_000, endMs: null })
+    const snap = deriveSnapshot(resumed, 9_000)
+    expect(snap.totalMs).toBe(9_000)
+    expect(snap.studyMs).toBe(4_000)
   })
 
   it('ignores a second pause or a resume that does not match the open segment', () => {

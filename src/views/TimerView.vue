@@ -12,9 +12,11 @@ import { useSettings } from '../composables/useSettings'
 import { useTimer } from '../composables/useTimer'
 import { durationToMs, joinMinutes, splitMinutes } from '../domain/duration'
 import { countdownCaption, displaySubject, formatClock, formatDateTime, formatSignedClock, scartoPhrase } from '../domain/format'
+import { buildRing } from '../domain/ring'
+import { phaseActionLabel } from '../domain/timer'
 
 const { settings } = useSettings()
-const { active, summary, snapshot, busy, startNew, pause, resume, close, dismissSummary } = useTimer()
+const { active, summary, snapshot, busy, nowMs, startNew, pause, resume, close, dismissSummary } = useTimer()
 const { subjects, refresh } = useSessions()
 
 const subject = ref('')
@@ -39,10 +41,16 @@ onMounted(() => {
 
 const plannedMinutes = computed(() => joinMinutes(hours.value, minutes.value))
 const tooShort = computed(() => plannedMinutes.value < 1)
-const progress = computed(() => {
-  if (!active.value || !snapshot.value || active.value.plannedDurationMs <= 0) return 1
-  return Math.min(1, snapshot.value.totalMs / active.value.plannedDurationMs)
+const ring = computed(() => {
+  if (!active.value) return { progress: 0, arcs: [] }
+  return buildRing({
+    startedAt: active.value.startedAt,
+    plannedDurationMs: active.value.plannedDurationMs,
+    nowMs: nowMs.value,
+    segments: active.value.segments,
+  })
 })
+const toggleLabel = computed(() => phaseActionLabel(snapshot.value?.phase ?? 'idle'))
 
 function resetDraft(): void {
   const parts = splitMinutes(settings.value.defaultDurationMinutes)
@@ -50,6 +58,15 @@ function resetDraft(): void {
   minutes.value = parts.minutes
   subject.value = ''
   durationTouched.value = false
+}
+
+async function onToggle(): Promise<void> {
+  if (busy.value || !snapshot.value) return
+  if (snapshot.value.phase === 'study') {
+    await pause()
+    return
+  }
+  await resume()
 }
 
 async function onStart(): Promise<void> {
@@ -68,7 +85,7 @@ async function onClose(): Promise<void> {
 </script>
 
 <template>
-  <section v-if="active && snapshot" aria-labelledby="timer-heading">
+  <section v-if="active && snapshot" aria-labelledby="timer-heading" :class="{ 'timer-reached': snapshot.targetReached }">
     <p class="kicker">{{ displaySubject(active.subject) }}</p>
     <h1 id="timer-heading" class="sr-only">Timer della sessione</h1>
 
@@ -87,8 +104,7 @@ async function onClose(): Promise<void> {
         :time="formatClock(snapshot.totalMs)"
         :target="formatClock(active.plannedDurationMs)"
         :caption="countdownCaption(snapshot.deltaMs)"
-        :progress="progress"
-        :reached="snapshot.targetReached"
+        :arcs="ring.arcs"
       />
     </div>
 
@@ -108,26 +124,14 @@ async function onClose(): Promise<void> {
     </div>
 
     <p class="mt-4 text-center text-sm text-muted">Il totale continua anche in pausa, fino alla chiusura.</p>
-    <div class="mt-4 grid grid-cols-2 gap-3">
-      <button
-        type="button"
-        class="btn"
-        :class="snapshot.phase === 'study' ? 'btn-secondary' : 'btn-primary'"
-        :disabled="snapshot.phase === 'study' || busy"
-        @click="resume"
-      >
-        Start
-      </button>
-      <button
-        type="button"
-        class="btn"
-        :class="snapshot.phase === 'pause' ? 'btn-secondary' : 'btn-primary'"
-        :disabled="snapshot.phase === 'pause' || busy"
-        @click="pause"
-      >
-        Pausa
-      </button>
-    </div>
+    <button
+      type="button"
+      class="btn btn-primary mt-4"
+      :disabled="busy"
+      @click="onToggle"
+    >
+      {{ toggleLabel }}
+    </button>
     <CloseFab :disabled="busy" @click="onClose" />
   </section>
 
