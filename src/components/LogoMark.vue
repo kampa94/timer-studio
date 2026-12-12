@@ -1,8 +1,12 @@
 <template>
-  <svg viewBox="0 0 48 48" aria-hidden="true" class="h-11 w-11 shrink-0">
-    <rect width="48" height="48" rx="14" fill="#1c1814" stroke="#e89455" stroke-width="1.5" />
-    <circle cx="18.5" cy="24" r="8" fill="none" stroke="#e89455" stroke-width="2.4" />
-    <circle cx="29.5" cy="24" r="8" fill="none" stroke="#7ec8c4" stroke-width="2.4" />
-    <circle cx="24" cy="24" r="1.6" fill="#f4efe6" />
-  </svg>
+  <span class="logo-mark">
+    <svg viewBox="0 0 1024 1024" aria-hidden="true" class="block h-full w-full">
+      <rect width="1024" height="1024" rx="224" fill="#000000" />
+      <circle cx="512" cy="512" r="280" fill="none" stroke="#FFFFFF" stroke-width="18" />
+      <!-- Minute hand pointing to 12:00, suspended above center -->
+      <line x1="512" y1="484" x2="512" y2="296" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" />
+      <!-- Hour hand pointing to 4:00, suspended from center -->
+      <line x1="536.2" y1="526" x2="660.9" y2="598" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" />
+    </svg>
+  </span>
 </template>

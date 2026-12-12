@@ -10,6 +10,12 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ keepScreenAwake: 1 as unknown as boolean }).keepScreenAwake).toBe(false)
   })
 
+  it('keeps a duration already stored on the device, including the previous three-hour default', () => {
+    expect(normalizeSettings({ defaultDurationMinutes: 180 }).defaultDurationMinutes).toBe(180)
+    expect(normalizeSettings({ defaultDurationMinutes: 45 }).defaultDurationMinutes).toBe(45)
+    expect(normalizeSettings(undefined).defaultDurationMinutes).toBe(90)
+  })
+
   it('still reads theme and duration from records saved before the wake lock setting existed', () => {
     const settings = normalizeSettings({ theme: 'dark', defaultDurationMinutes: 25 })
     expect(settings).toEqual({
