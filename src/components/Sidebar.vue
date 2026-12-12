@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { APP_VERSION } from '../version'
 import LogoMark from './LogoMark.vue'
 import NavIcon from './NavIcon.vue'
 
@@ -69,6 +70,6 @@ defineExpose({ focusClose })
       </RouterLink>
     </nav>
 
-    <p class="mt-auto px-3 pt-8 text-sm text-muted">Fase 1 · PWA locale</p>
+    <p class="mt-auto px-3 pt-8 text-sm text-muted">v{{ APP_VERSION }}</p>
   </div>
 </template>

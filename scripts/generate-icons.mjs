@@ -1,24 +1,40 @@
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
-const regular = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1c1814"/>
-  <circle cx="198" cy="256" r="104" fill="none" stroke="#e89455" stroke-width="32"/>
-  <circle cx="314" cy="256" r="104" fill="none" stroke="#7ec8c4" stroke-width="32"/>
-  <circle cx="256" cy="256" r="18" fill="#f4efe6"/>
-</svg>`
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const svg = await readFile(join(root, 'public/favicon.svg'))
+const icons = join(root, 'public/icons')
 
-const maskable = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#1c1814"/>
-  <circle cx="214" cy="256" r="78" fill="none" stroke="#e89455" stroke-width="26"/>
-  <circle cx="298" cy="256" r="78" fill="none" stroke="#7ec8c4" stroke-width="26"/>
-  <circle cx="256" cy="256" r="14" fill="#f4efe6"/>
-</svg>`
+await mkdir(icons, { recursive: true })
 
-await mkdir('public/icons', { recursive: true })
-await sharp(Buffer.from(regular)).resize(192, 192).png().toFile('public/icons/icon-192.png')
-await sharp(Buffer.from(regular)).resize(512, 512).png().toFile('public/icons/icon-512.png')
-await sharp(Buffer.from(regular)).resize(180, 180).png().toFile('public/icons/apple-touch-icon.png')
-await sharp(Buffer.from(maskable)).resize(512, 512).png().toFile('public/icons/icon-512-maskable.png')
+async function render(size, name) {
+  await sharp(svg).resize(size, size).png().toFile(join(icons, name))
+}
+
+await render(192, 'icon-192.png')
+await render(512, 'icon-512.png')
+await render(180, 'apple-touch-icon.png')
+// The clock already sits inside the maskable safe zone, so the same artwork is used.
+await render(512, 'icon-512-maskable.png')
+
+const faviconPng = await sharp(svg).resize(32, 32).png().toBuffer()
+await writeFile(join(root, 'public/favicon.ico'), pngToIco(faviconPng))
+
+function pngToIco(png) {
+  const header = Buffer.alloc(6)
+  header.writeUInt16LE(0, 0)
+  header.writeUInt16LE(1, 2)
+  header.writeUInt16LE(1, 4)
+  const entry = Buffer.alloc(16)
+  entry.writeUInt8(32, 0)
+  entry.writeUInt8(32, 1)
+  entry.writeUInt8(0, 2)
+  entry.writeUInt8(0, 3)
+  entry.writeUInt16LE(1, 4)
+  entry.writeUInt16LE(32, 6)
+  entry.writeUInt32LE(png.length, 8)
+  entry.writeUInt32LE(22, 12)
+  return Buffer.concat([header, entry, png])
+}

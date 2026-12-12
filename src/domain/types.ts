@@ -52,12 +52,14 @@ export interface Settings {
   id: 'settings'
   defaultDurationMinutes: number
   theme: Theme
+  keepScreenAwake: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'settings',
   defaultDurationMinutes: DEFAULT_DURATION_MINUTES,
   theme: 'light',
+  keepScreenAwake: false,
 }
 
 export type SessionPhase = 'study' | 'pause' | 'idle'

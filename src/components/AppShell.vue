@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { appError, clearError } from '../composables/appError'
 import InstallPrompt from './InstallPrompt.vue'
+import SessionToast from './SessionToast.vue'
 import Sidebar from './Sidebar.vue'
 
 const route = useRoute()
@@ -76,5 +77,6 @@ onBeforeUnmount(() => {
         </aside>
       </div>
     </Transition>
+    <SessionToast />
   </div>
 </template>

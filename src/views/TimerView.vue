@@ -7,6 +7,7 @@ import PageIntro from '../components/PageIntro.vue'
 import SplitBar from '../components/SplitBar.vue'
 import SubjectField from '../components/SubjectField.vue'
 import TotalClock from '../components/TotalClock.vue'
+import { notifySessionSaved } from '../composables/sessionToast'
 import { useSessions } from '../composables/useSessions'
 import { useSettings } from '../composables/useSettings'
 import { useTimer } from '../composables/useTimer'
@@ -79,8 +80,10 @@ async function onStart(): Promise<void> {
 }
 
 async function onClose(): Promise<void> {
-  await close()
+  const saved = await close()
+  if (!saved) return
   await refresh()
+  notifySessionSaved(saved.id)
 }
 </script>
 

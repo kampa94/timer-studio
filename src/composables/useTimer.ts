@@ -117,9 +117,9 @@ export function useTimer() {
     }
   }
 
-  async function close(): Promise<void> {
+  async function close(): Promise<SavedSession | null> {
     const current = active.value
-    if (!current || busy.value) return
+    if (!current || busy.value) return null
     unlockAudio()
     const now = Date.now()
     const saved = closeSession(current, now)
@@ -130,10 +130,12 @@ export function useTimer() {
     try {
       await enqueue(() => sessionRepository.saveClosed(saved))
       clearError()
+      return saved
     } catch {
       active.value = current
       summary.value = null
       reportError(STORAGE_ERROR)
+      return null
     } finally {
       busy.value = false
     }

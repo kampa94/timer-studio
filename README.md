@@ -58,7 +58,7 @@ npm run build
 npm run preview
 ```
 
-`npm run icons` rigenera le PNG in `public/icons` a partire dal segno dei due quadranti. Non servono file audio: la campanella è sintetizzata con la Web Audio API.
+`npm run icons` rigenera le PNG in `public/icons` a partire da `public/favicon.svg`. Non servono file audio: la campanella è sintetizzata con la Web Audio API.
 
 ## Note tecniche
 

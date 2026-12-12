@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1c1814"/>
-  <circle cx="198" cy="256" r="104" fill="none" stroke="#e89455" stroke-width="32"/>
-  <circle cx="314" cy="256" r="104" fill="none" stroke="#7ec8c4" stroke-width="32"/>
-  <circle cx="256" cy="256" r="18" fill="#f4efe6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#000000"/>
+  <circle cx="512" cy="512" r="280" fill="none" stroke="#FFFFFF" stroke-width="18"/>
+  <!-- Minute hand pointing to 12:00, suspended above center -->
+  <line x1="512" y1="484" x2="512" y2="296" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <!-- Hour hand pointing to 4:00 (120 deg clockwise from 12 -> 30 deg below horizontal right), suspended from center -->
+  <line x1="536.2" y1="526" x2="660.9" y2="598" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
 </svg>

@@ -82,4 +82,9 @@ export class IndexedDbSessionRepository implements SessionRepository {
   async deleteSession(id: string): Promise<void> {
     await this.database.sessions.delete(id)
   }
+
+  async putSessions(sessions: readonly SavedSession[]): Promise<void> {
+    if (sessions.length === 0) return
+    await this.database.sessions.bulkPut(sessions.map((session) => plainSaved(session)))
+  }
 }
