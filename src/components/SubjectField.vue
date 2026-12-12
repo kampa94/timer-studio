@@ -68,7 +68,7 @@ function onKeydown(event: KeyboardEvent): void {
       autocomplete="off"
       spellcheck="false"
       :maxlength="SUBJECT_MAX_LENGTH"
-      placeholder="es. Analisi, Diritto, Pianoforte"
+      placeholder="es. Analisi, Diritto, Matematica"
       :aria-expanded="open && matches.length > 0"
       :aria-controls="listId"
       :aria-activedescendant="activeDescendant"

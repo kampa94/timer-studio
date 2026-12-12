@@ -122,7 +122,7 @@ async function onDelete(): Promise<void> {
           <dd>{{ formatClock(session.plannedDurationMs) }}</dd>
         </div>
         <div class="stat panel p-4">
-          <dt>Studio effettivo</dt>
+          <dt>Tempo sul pezzo</dt>
           <dd>{{ formatClock(session.studyMs) }}</dd>
         </div>
         <div class="stat panel p-4">

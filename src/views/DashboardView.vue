@@ -85,11 +85,11 @@ function clock(ms: number, signed = false): string {
       <template v-else>
         <dl class="mt-3 grid grid-cols-1 gap-3 min-[480px]:grid-cols-3">
           <div class="stat panel p-4">
-            <dt>Media studio</dt>
+            <dt>Media focus mode</dt>
             <dd>{{ clock(stats.avgStudyMs) }}</dd>
           </div>
           <div class="stat panel p-4">
-            <dt>Media pause</dt>
+            <dt>Media pausette</dt>
             <dd>{{ clock(stats.avgPauseMs) }}</dd>
           </div>
           <div class="stat panel p-4">
@@ -109,11 +109,11 @@ function clock(ms: number, signed = false): string {
             </div>
             <dl class="mt-3 grid grid-cols-3 gap-2 text-sm">
               <div>
-                <dt class="text-muted">Studio</dt>
+                <dt class="text-muted">Focus mode</dt>
                 <dd class="m-0 mt-1 font-mono tabular-nums">{{ formatClock(row.avgStudyMs) }}</dd>
               </div>
               <div>
-                <dt class="text-muted">Pause</dt>
+                <dt class="text-muted">Pausette</dt>
                 <dd class="m-0 mt-1 font-mono tabular-nums">{{ formatClock(row.avgPauseMs) }}</dd>
               </div>
               <div>

@@ -18,7 +18,7 @@ onMounted(() => {
     <PageIntro
       kicker="Archivio"
       title="Storico"
-      lead="Ogni sessione chiusa resta su questo dispositivo, con materia, durata prevista, studio effettivo e pause."
+      lead="Ogni sessione chiusa resta su questo dispositivo. Solo qua."
     />
 
     <p v-if="!loaded" class="text-muted">Caricamento…</p>

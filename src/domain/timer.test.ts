@@ -85,8 +85,8 @@ describe('timer math', () => {
 
   it('labels the single control Start, Pausa, or Riprendi', () => {
     expect(phaseActionLabel('idle')).toBe('Start')
-    expect(phaseActionLabel('study')).toBe('Pausa')
-    expect(phaseActionLabel('pause')).toBe('Riprendi')
+    expect(phaseActionLabel('study')).toBe('Pausetta?')
+    expect(phaseActionLabel('pause')).toBe('Sono concentrato a bomba!')
   })
 
   it('opens study again when the session is idle, without moving the start', () => {

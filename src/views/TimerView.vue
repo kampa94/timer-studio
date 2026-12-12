@@ -113,13 +113,13 @@ async function onClose(): Promise<void> {
 
     <div class="mt-4 grid grid-cols-2 gap-3">
       <CounterCard
-        label="Studio effettivo"
+        label="Tempo sul pezzo"
         :time="formatClock(snapshot.studyMs)"
         tone="study"
         :active="snapshot.phase === 'study'"
       />
       <CounterCard
-        label="Pause"
+        label="Tempo cazzeggio"
         :time="formatClock(snapshot.pauseMs)"
         tone="pause"
         :active="snapshot.phase === 'pause'"
@@ -147,7 +147,7 @@ async function onClose(): Promise<void> {
         <dd>{{ formatClock(summary.plannedDurationMs) }}</dd>
       </div>
       <div class="stat panel p-4">
-        <dt>Studio effettivo</dt>
+        <dt>Sul pezzo</dt>
         <dd>{{ formatClock(summary.studyMs) }}</dd>
       </div>
       <div class="stat panel p-4">
@@ -172,8 +172,8 @@ async function onClose(): Promise<void> {
   <section v-else>
     <PageIntro
       kicker="Nuova sessione"
-      title="Due contatori, un solo totale."
-      lead="Lo studio e le pause si alternano, come in un orologio da scacchi. Il tempo totale parte al primo Start e non si ferma più, fino a quando chiudi la sessione."
+      title="Pausetta?"
+      lead="Il tempo totale parte al primo Start e non si ferma più, perchè le pause sono la parte piu importante dello studio. Quando vai in pausa ricorda di premere il pulsante 'Pausetta' e quando sei sul pezzo premi 'Sono concentrato a bomba!'"
     />
     <form class="grid gap-6" @submit.prevent="onStart">
       <SubjectField v-model="subject" :suggestions="subjects" />
@@ -182,7 +182,6 @@ async function onClose(): Promise<void> {
         <div class="mt-2">
           <DurationField v-model:hours="hours" v-model:minutes="minutes" @edited="durationTouched = true" />
         </div>
-        <p class="mt-2 text-sm text-muted">Il totale parte da zero e punta a questa durata.</p>
         <p v-if="tooShort" class="mt-2 text-sm text-danger">Indica almeno un minuto.</p>
       </div>
       <button type="submit" class="btn btn-primary" :disabled="tooShort || busy">Start</button>
