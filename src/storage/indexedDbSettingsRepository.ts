@@ -10,7 +10,12 @@ export class IndexedDbSettingsRepository implements SettingsRepository {
   async get(): Promise<Settings> {
     const row = await this.database.settings.get('settings')
     const normalized = normalizeSettings(row)
-    if (!row || row.theme !== normalized.theme || row.defaultDurationMinutes !== normalized.defaultDurationMinutes) {
+    if (
+      !row
+      || row.theme !== normalized.theme
+      || row.defaultDurationMinutes !== normalized.defaultDurationMinutes
+      || row.keepScreenAwake !== normalized.keepScreenAwake
+    ) {
       await this.database.settings.put(normalized)
     }
     mirrorTheme(normalized.theme)

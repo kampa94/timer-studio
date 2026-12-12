@@ -1,13 +1,42 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import DurationField from '../components/DurationField.vue'
 import PageIntro from '../components/PageIntro.vue'
+import { reportError } from '../composables/appError'
 import { useInstallPrompt } from '../composables/useInstallPrompt'
+import { STORAGE_ERROR } from '../composables/messages'
+import { useSessions } from '../composables/useSessions'
 import { useSettings } from '../composables/useSettings'
+import {
+  INVALID_BACKUP_MESSAGE,
+  csvBackupFilename,
+  describeImportResult,
+  jsonBackupFilename,
+  parseBackup,
+  planSessionImport,
+  serializeBackup,
+  serializeSessionsCsv,
+} from '../domain/backup'
 import { MIN_DURATION_MINUTES, joinMinutes, splitMinutes } from '../domain/duration'
+import { downloadTextFile } from '../download'
+import { sessionRepository } from '../storage'
+import { isWakeLockSupported } from '../wakeLock'
 
-const { settings, status, setTheme, setDefaultDurationMinutes } = useSettings()
+const { settings, status, setTheme, setDefaultDurationMinutes, setKeepScreenAwake } = useSettings()
+const { sessions, loaded, refresh } = useSessions()
 const { reopen } = useInstallPrompt()
+const wakeLockSupported = isWakeLockSupported()
+const hours = ref(3)
+const minutes = ref(0)
+const backupStatus = ref('')
+const backupIsError = ref(false)
+const importing = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+let syncing = false
+
+onMounted(() => {
+  void refresh()
+})
 
 async function showInstallGuide(): Promise<void> {
   reopen()
@@ -18,10 +47,6 @@ async function showInstallGuide(): Promise<void> {
     block: 'start',
   })
 }
-
-const hours = ref(3)
-const minutes = ref(0)
-let syncing = false
 
 watch(
   () => settings.value.defaultDurationMinutes,
@@ -41,6 +66,60 @@ watch([hours, minutes], () => {
   if (total < MIN_DURATION_MINUTES || total === settings.value.defaultDurationMinutes) return
   void setDefaultDurationMinutes(total)
 })
+
+function setBackupMessage(message: string, isError = false): void {
+  backupStatus.value = message
+  backupIsError.value = isError
+}
+
+function exportJson(): void {
+  const now = new Date()
+  downloadTextFile(jsonBackupFilename(now), serializeBackup(sessions.value, now), 'application/json')
+  setBackupMessage('Backup JSON scaricato.')
+}
+
+function exportCsv(): void {
+  const now = new Date()
+  downloadTextFile(csvBackupFilename(now), serializeSessionsCsv(sessions.value), 'text/csv;charset=utf-8')
+  setBackupMessage('File CSV scaricato.')
+}
+
+function pickImport(): void {
+  fileInput.value?.click()
+}
+
+async function onImport(event: Event): Promise<void> {
+  const input = event.target
+  if (!(input instanceof HTMLInputElement)) return
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  importing.value = true
+  try {
+    let text: string
+    try {
+      text = await file.text()
+    } catch {
+      setBackupMessage(INVALID_BACKUP_MESSAGE, true)
+      return
+    }
+    const parsed = parseBackup(text)
+    if (!parsed.ok) {
+      setBackupMessage(parsed.message, true)
+      return
+    }
+    const existing = await sessionRepository.listSessions()
+    const plan = planSessionImport(existing, parsed.sessions)
+    await sessionRepository.putSessions(plan.toInsert)
+    await refresh()
+    setBackupMessage(describeImportResult(plan.imported, plan.skipped))
+  } catch {
+    setBackupMessage('Importazione non riuscita. Riprova.', true)
+    reportError(STORAGE_ERROR)
+  } finally {
+    importing.value = false
+  }
+}
 </script>
 
 <template>
@@ -48,7 +127,7 @@ watch([hours, minutes], () => {
     <PageIntro
       kicker="Dispositivo"
       title="Impostazioni"
-      lead="La durata predefinita e il tema restano salvati solo su questo dispositivo."
+      lead="La durata, il tema e lo schermo restano salvati solo su questo dispositivo."
     />
 
     <div>
@@ -85,6 +164,48 @@ watch([hours, minutes], () => {
           Scuro
         </button>
       </div>
+    </div>
+
+    <div class="mt-8">
+      <p class="kicker">Schermo</p>
+      <div class="mt-3 flex max-w-md items-center justify-between gap-4">
+        <div class="min-w-0">
+          <p id="schermo-label" class="m-0 font-semibold">Mantieni schermo acceso</p>
+          <p class="mt-1 mb-0 text-sm text-muted">Lo schermo resta acceso mentre una sessione di studio è in corso, anche in pausa.</p>
+          <p v-if="!wakeLockSupported" class="mt-2 mb-0 text-sm text-muted">Questo browser non supporta il blocco dello schermo.</p>
+        </div>
+        <button
+          type="button"
+          class="switch"
+          role="switch"
+          aria-labelledby="schermo-label"
+          :aria-checked="settings.keepScreenAwake"
+          :disabled="!wakeLockSupported"
+          @click="setKeepScreenAwake(!settings.keepScreenAwake)"
+        >
+          <span class="switch-thumb" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-8">
+      <p class="kicker">Dati e backup</p>
+      <p class="mt-2 max-w-md text-sm text-muted">Scarica le sessioni salvate o unisci un backup JSON. Le sessioni già presenti non vengono duplicate.</p>
+      <div class="mt-4 grid max-w-md gap-3">
+        <button type="button" class="btn btn-secondary" :disabled="!loaded" @click="exportJson">Esporta JSON</button>
+        <button type="button" class="btn btn-secondary" :disabled="!loaded" @click="exportCsv">Esporta CSV</button>
+        <button type="button" class="btn btn-secondary" :disabled="importing" @click="pickImport">Importa JSON</button>
+      </div>
+      <input
+        ref="fileInput"
+        class="file-input"
+        type="file"
+        accept=".json,application/json"
+        tabindex="-1"
+        aria-hidden="true"
+        @change="onImport"
+      />
+      <p class="mt-3 min-h-6 text-sm" :class="backupIsError ? 'text-danger' : 'text-muted'" role="status">{{ backupStatus }}</p>
     </div>
 
     <div class="mt-8">

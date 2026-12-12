@@ -19,11 +19,13 @@ describe('duration and settings', () => {
       id: 'settings',
       theme: 'light',
       defaultDurationMinutes: 180,
+      keepScreenAwake: false,
     })
     expect(normalizeSettings({ id: 'settings', theme: 'dark', defaultDurationMinutes: 0 })).toEqual({
       id: 'settings',
       theme: 'dark',
       defaultDurationMinutes: 1,
+      keepScreenAwake: false,
     })
     expect(normalizeNotes('a'.repeat(600))).toHaveLength(500)
   })

@@ -14,6 +14,7 @@ export interface SessionRepository {
   getSession(id: string): Promise<SavedSession | null>
   updateNotes(id: string, notes: string): Promise<void>
   deleteSession(id: string): Promise<void>
+  putSessions(sessions: readonly SavedSession[]): Promise<void>
 }
 
 export interface SettingsRepository {

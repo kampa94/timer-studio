@@ -22,8 +22,23 @@ export async function loadSettings(): Promise<Settings> {
   return settings.value
 }
 
+function savedMessage(
+  partial: Partial<Pick<Settings, 'theme' | 'defaultDurationMinutes' | 'keepScreenAwake'>>,
+  next: Settings,
+): string {
+  if (partial.keepScreenAwake !== undefined) {
+    return next.keepScreenAwake
+      ? 'Lo schermo resta acceso durante la sessione'
+      : 'Lo schermo può spegnersi durante la sessione'
+  }
+  if (partial.theme !== undefined) {
+    return next.theme === 'dark' ? 'Tema scuro salvato' : 'Tema chiaro salvato'
+  }
+  return 'Durata predefinita salvata'
+}
+
 export function useSettings() {
-  async function update(partial: Partial<Pick<Settings, 'theme' | 'defaultDurationMinutes'>>): Promise<void> {
+  async function update(partial: Partial<Pick<Settings, 'theme' | 'defaultDurationMinutes' | 'keepScreenAwake'>>): Promise<void> {
     const next = normalizeSettings({ ...settings.value, ...partial })
     settings.value = next
     applyTheme(next.theme)
@@ -32,9 +47,7 @@ export function useSettings() {
         await settingsRepository.save(settings.value)
       })
       clearError()
-      status.value = partial.theme
-        ? (next.theme === 'dark' ? 'Tema scuro salvato' : 'Tema chiaro salvato')
-        : 'Durata predefinita salvata'
+      status.value = savedMessage(partial, next)
     } catch {
       status.value = ''
       reportError(STORAGE_ERROR)
@@ -49,5 +62,9 @@ export function useSettings() {
     return update({ defaultDurationMinutes: minutes })
   }
 
-  return { settings, status, setTheme, setDefaultDurationMinutes }
+  function setKeepScreenAwake(keepScreenAwake: boolean): Promise<void> {
+    return update({ keepScreenAwake })
+  }
+
+  return { settings, status, setTheme, setDefaultDurationMinutes, setKeepScreenAwake }
 }

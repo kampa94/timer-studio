@@ -13,5 +13,6 @@ export function normalizeSettings(input: Partial<Settings> | null | undefined): 
         ? input.defaultDurationMinutes
         : DEFAULT_SETTINGS.defaultDurationMinutes,
     ),
+    keepScreenAwake: input?.keepScreenAwake === true,
   }
 }

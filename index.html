@@ -14,12 +14,14 @@
     <meta name="apple-mobile-web-app-title" content="Timer Studio" />
     <title>Timer Studio a due contatori</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <script>
       try {
-        if (localStorage.getItem('timer-studio-theme') === 'dark') {
-          document.documentElement.classList.add('dark')
-        }
+        var dark = localStorage.getItem('timer-studio-theme') === 'dark'
+        if (dark) document.documentElement.classList.add('dark')
+        var themeMeta = document.querySelector('meta[name="theme-color"]')
+        if (themeMeta) themeMeta.setAttribute('content', dark ? '#141210' : '#f4efe6')
       } catch (error) {
         /* The theme is also stored in IndexedDB and applied after startup. */
       }
