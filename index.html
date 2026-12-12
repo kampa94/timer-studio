@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4efe6" />
+    <meta
+      name="description"
+      content="Timer di studio a due contatori: studio effettivo e pause, con tempo totale e campanella sull'obiettivo."
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Timer Studio" />
+    <title>Timer Studio a due contatori</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script>
+      try {
+        if (localStorage.getItem('timer-studio-theme') === 'dark') {
+          document.documentElement.classList.add('dark')
+        }
+      } catch (error) {
+        /* The theme is also stored in IndexedDB and applied after startup. */
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
