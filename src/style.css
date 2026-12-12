@@ -16,6 +16,8 @@
   --app-pause-bg: #d7e8e6;
   --app-danger: #8d342c;
   --app-ok: #1d6b45;
+  --app-ring-study: #1c8a4a;
+  --app-ring-pause: #c4890b;
   --app-shadow: 0 16px 40px rgba(68, 44, 18, 0.08);
 }
 
@@ -33,6 +35,8 @@
   --app-pause-bg: #163033;
   --app-danger: #f0a099;
   --app-ok: #8ed0ad;
+  --app-ring-study: #6ed9a0;
+  --app-ring-pause: #f2c15a;
   --app-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
 }
 
@@ -302,25 +306,154 @@ textarea.field {
 }
 
 .clock-track,
-.clock-progress {
+.clock-slice {
   fill: none;
-  stroke-width: 6;
+  stroke-width: 8;
 }
 
 .clock-track {
   stroke: var(--app-line);
 }
 
-.clock-progress {
-  stroke: var(--app-study);
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 50% 50%;
-  transition: stroke-dashoffset 0.2s linear;
+.clock-slice {
+  stroke-linecap: butt;
+  transition: stroke-dasharray 0.2s linear, stroke-dashoffset 0.2s linear;
 }
 
-.clock-progress-done {
-  stroke: var(--app-ok);
+.clock-slice-study {
+  stroke: var(--app-ring-study);
+}
+
+.clock-slice-pause {
+  stroke: var(--app-ring-pause);
+}
+
+.clock-legend {
+  display: flex;
+  justify-content: center;
+  gap: 1.15rem;
+  margin: 0.85rem 0 0;
+  color: var(--app-muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.clock-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.clock-swatch {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 999px;
+  background: var(--app-ring-study);
+}
+
+.clock-swatch-pause {
+  background: var(--app-ring-pause);
+}
+
+.install-card {
+  padding: 0.9rem 1rem 0.55rem;
+  scroll-margin-top: 4.75rem;
+}
+
+.install-card:focus {
+  outline: none;
+}
+
+.install-card:focus-visible {
+  outline: 2px solid var(--app-study);
+  outline-offset: 3px;
+}
+
+.install-title {
+  margin: 0.2rem 0 0;
+  font-family: "Fraunces Variable", "Fraunces", ui-serif, Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.install-lead,
+.install-note {
+  margin: 0.35rem 0 0;
+  color: var(--app-muted);
+  line-height: 1.45;
+}
+
+.install-note {
+  font-size: 0.92rem;
+}
+
+.install-block {
+  margin-top: 0.75rem;
+}
+
+.install-block h3 {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.install-steps {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.install-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  line-height: 1.4;
+}
+
+.install-index {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  margin-top: 0.05rem;
+  border-radius: 999px;
+  background: var(--app-bg);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+}
+
+.install-share-icon {
+  display: inline-block;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0 0.12rem;
+  vertical-align: -0.18rem;
+}
+
+.install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 0.15rem;
+}
+
+.install-text-button {
+  min-height: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--app-muted);
+  padding: 0.45rem 0.1rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 .counter {
@@ -535,8 +668,7 @@ textarea.field {
   justify-content: space-between;
   gap: 0.5rem;
   padding: max(0.4rem, env(safe-area-inset-top)) 0.75rem 0.4rem;
-  background: color-mix(in srgb, var(--app-bg) 88%, transparent);
-  backdrop-filter: blur(12px);
+  background: var(--app-bg);
 }
 
 .app-content {
@@ -641,6 +773,12 @@ textarea.field {
   80% { transform: rotate(-3deg); }
 }
 
+@media (max-width: 1023px) {
+  .has-install-guide .total-clock {
+    width: min(100%, 13.75rem);
+  }
+}
+
 @media (min-width: 1024px) {
   .app-frame {
     display: grid;
@@ -672,7 +810,7 @@ textarea.field {
 @media (prefers-reduced-motion: reduce) {
   .bell-icon,
   .btn,
-  .clock-progress,
+  .clock-slice,
   .page-enter-active,
   .page-leave-active,
   .drawer-enter-active,

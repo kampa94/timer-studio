@@ -12,9 +12,10 @@ import { useSettings } from '../composables/useSettings'
 import { useTimer } from '../composables/useTimer'
 import { durationToMs, joinMinutes, splitMinutes } from '../domain/duration'
 import { countdownCaption, displaySubject, formatClock, formatDateTime, formatSignedClock, scartoPhrase } from '../domain/format'
+import { buildRingSlices } from '../domain/ring'
 
 const { settings } = useSettings()
-const { active, summary, snapshot, busy, startNew, pause, resume, close, dismissSummary } = useTimer()
+const { active, summary, snapshot, busy, nowMs, startNew, pause, resume, close, dismissSummary } = useTimer()
 const { subjects, refresh } = useSessions()
 
 const subject = ref('')
@@ -39,9 +40,16 @@ onMounted(() => {
 
 const plannedMinutes = computed(() => joinMinutes(hours.value, minutes.value))
 const tooShort = computed(() => plannedMinutes.value < 1)
-const progress = computed(() => {
-  if (!active.value || !snapshot.value || active.value.plannedDurationMs <= 0) return 1
-  return Math.min(1, snapshot.value.totalMs / active.value.plannedDurationMs)
+const ringSlices = computed(() => {
+  const session = active.value
+  if (!session) return []
+  return buildRingSlices(session.segments, session.startedAt, session.plannedDurationMs, nowMs.value)
+})
+const toggleLabel = computed(() => {
+  const phase = snapshot.value?.phase
+  if (phase === 'pause') return 'Riprendi'
+  if (phase === 'study') return 'Pausa'
+  return 'Start'
 })
 
 function resetDraft(): void {
@@ -65,6 +73,12 @@ async function onClose(): Promise<void> {
   await close()
   await refresh()
 }
+
+async function onToggle(): Promise<void> {
+  const phase = snapshot.value?.phase
+  if (phase === 'study') await pause()
+  else if (phase === 'pause') await resume()
+}
 </script>
 
 <template>
@@ -87,8 +101,7 @@ async function onClose(): Promise<void> {
         :time="formatClock(snapshot.totalMs)"
         :target="formatClock(active.plannedDurationMs)"
         :caption="countdownCaption(snapshot.deltaMs)"
-        :progress="progress"
-        :reached="snapshot.targetReached"
+        :slices="ringSlices"
       />
     </div>
 
@@ -108,26 +121,16 @@ async function onClose(): Promise<void> {
     </div>
 
     <p class="mt-4 text-center text-sm text-muted">Il totale continua anche in pausa, fino alla chiusura.</p>
-    <div class="mt-4 grid grid-cols-2 gap-3">
-      <button
-        type="button"
-        class="btn"
-        :class="snapshot.phase === 'study' ? 'btn-secondary' : 'btn-primary'"
-        :disabled="snapshot.phase === 'study' || busy"
-        @click="resume"
-      >
-        Start
-      </button>
-      <button
-        type="button"
-        class="btn"
-        :class="snapshot.phase === 'pause' ? 'btn-secondary' : 'btn-primary'"
-        :disabled="snapshot.phase === 'pause' || busy"
-        @click="pause"
-      >
-        Pausa
-      </button>
-    </div>
+    <button type="button" class="btn btn-primary mt-4" :disabled="busy" @click="onToggle">
+      <svg v-if="snapshot.phase === 'study'" viewBox="0 0 24 24" aria-hidden="true" class="h-5 w-5" fill="currentColor">
+        <rect x="6" y="5" width="4" height="14" rx="1.2" />
+        <rect x="14" y="5" width="4" height="14" rx="1.2" />
+      </svg>
+      <svg v-else viewBox="0 0 24 24" aria-hidden="true" class="h-5 w-5" fill="currentColor">
+        <path d="M8 5.2v13.6l11-6.8L8 5.2Z" />
+      </svg>
+      {{ toggleLabel }}
+    </button>
     <CloseFab :disabled="busy" @click="onClose" />
   </section>
 

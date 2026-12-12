@@ -22,13 +22,15 @@ La Fase 2 serve anche per la campanella in background: una notifica locale nativ
 
 - Nuova sessione con durata prevista (ore e minuti) e materia libera, con suggerimenti presi dalle sessioni già salvate.
 - Tre contatori: tempo totale, studio effettivo, pause senza un tetto.
-- Start avvia la sessione la prima volta e, dopo una pausa, riprende lo studio. Pausa ferma solo lo studio.
+- Un solo pulsante sul timer: **Start** avvia il tempo totale e lo studio effettivo, **Pausa** passa alle pause, **Riprendi** torna allo studio. Il totale non si ferma in pausa.
+- Anello intorno al tempo totale: i tratti verdi sono studio, quelli gialli sono pausa. Arrivato al 100% resta pieno, anche se i contatori continuano.
+- Su telefono, se l'app non è già installata, una scheda spiega come aggiungerla alla schermata Home. Si chiude con «Non mostrare più» e si riapre dalle Impostazioni.
 - Il pulsante flottante chiude e salva subito, senza chiedere conferma, poi mostra il confronto tra previsto, studio, pause e scarto.
 - Campanella e segnale visivo quando il totale arriva all'obiettivo.
 - Recupero della sessione aperta dopo un reload, la chiusura della scheda o il risveglio dello schermo.
 - Storico con dettaglio, note brevi e cancellazione.
 - Dashboard con medie di studio, pause e scarto, filtri per periodo e per materia, e il raggruppamento per materia.
-- Impostazioni per la durata predefinita e per il tema chiaro o scuro.
+- Impostazioni per la durata predefinita, il tema chiaro o scuro e le istruzioni di installazione.
 
 Lo scarto è il tempo totale meno la durata prevista. Negativo se chiudi prima dell'obiettivo, positivo se vai oltre.
 

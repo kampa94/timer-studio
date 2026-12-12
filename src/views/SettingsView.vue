@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import DurationField from '../components/DurationField.vue'
 import PageIntro from '../components/PageIntro.vue'
+import { usePwaInstall } from '../composables/usePwaInstall'
 import { useSettings } from '../composables/useSettings'
 import { MIN_DURATION_MINUTES, joinMinutes, splitMinutes } from '../domain/duration'
 
 const { settings, status, setTheme, setDefaultDurationMinutes } = useSettings()
+const { openGuide } = usePwaInstall()
 const hours = ref(3)
 const minutes = ref(0)
 let syncing = false
@@ -28,6 +30,16 @@ watch([hours, minutes], () => {
   if (total < MIN_DURATION_MINUTES || total === settings.value.defaultDurationMinutes) return
   void setDefaultDurationMinutes(total)
 })
+
+async function onShowInstall(): Promise<void> {
+  openGuide()
+  await nextTick()
+  const guide = document.getElementById('guida-installazione')
+  if (!guide) return
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  guide.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  guide.focus()
+}
 </script>
 
 <template>
@@ -72,6 +84,16 @@ watch([hours, minutes], () => {
           Scuro
         </button>
       </div>
+    </div>
+
+    <div class="mt-8">
+      <p class="kicker">Installazione</p>
+      <p class="mt-2 max-w-xl text-sm text-muted">
+        Aggiungi Timer Studio alla schermata Home. Le istruzioni restano qui anche dopo aver chiuso l'avviso.
+      </p>
+      <button type="button" class="btn btn-secondary mt-4 max-w-md" @click="onShowInstall">
+        Mostra istruzioni di installazione
+      </button>
     </div>
 
     <p class="mt-4 min-h-6 text-sm text-muted" role="status">{{ status }}</p>

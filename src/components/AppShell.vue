@@ -2,14 +2,18 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { appError, clearError } from '../composables/appError'
+import { usePwaInstall } from '../composables/usePwaInstall'
+import InstallGuide from './InstallGuide.vue'
 import Sidebar from './Sidebar.vue'
 
 const route = useRoute()
+const { visible: installGuideVisible, closeGuide } = usePwaInstall()
 const open = ref(false)
 const drawerNav = ref<{ focusClose: () => void } | null>(null)
 
 watch(() => route.fullPath, () => {
   open.value = false
+  closeGuide()
 })
 
 watch(open, async (isOpen) => {
@@ -31,7 +35,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app-frame bg-bg text-fg">
+  <div class="app-frame bg-bg text-fg" :class="{ 'has-install-guide': installGuideVisible }">
     <a class="skip-link" href="#contenuto">Vai al contenuto</a>
 
     <aside class="sidebar-desktop">
@@ -58,6 +62,7 @@ onBeforeUnmount(() => {
             </svg>
           </button>
         </div>
+        <InstallGuide />
         <router-view v-slot="{ Component }">
           <transition name="page" mode="out-in">
             <component :is="Component" />
