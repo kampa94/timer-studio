@@ -3,13 +3,14 @@ import { playBell, unlockAudio } from '../audio/bell'
 import {
   closeSession,
   createSession,
+  currentPhase,
   deriveSnapshot,
   isUsableActiveSession,
   markBell,
   pauseSession,
   resumeSession,
 } from '../domain/timer'
-import type { ActiveSession, SavedSession } from '../domain/types'
+import type { ActiveSession, SavedSession, SessionPhase } from '../domain/types'
 import { sessionRepository } from '../storage'
 import { clearError, reportError } from './appError'
 import { STORAGE_ERROR } from './messages'
@@ -40,6 +41,11 @@ function tick(): void {
     }
   })
   playBell()
+}
+
+export function observedPhase(): SessionPhase {
+  if (!active.value) return 'idle'
+  return currentPhase(active.value.segments)
 }
 
 export function startClock(): void {

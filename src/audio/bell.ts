@@ -72,6 +72,27 @@ export function playBell(): void {
   unlockAudio()
 }
 
+/** A short, quieter two-note chime for the presence check. It does not strike the goal bell. */
+export function playCheckInChime(): void {
+  const audio = audioContext()
+  if (!audio) return
+  const start = () => {
+    if (audio.state !== 'running') return
+    try {
+      const when = audio.currentTime
+      strike(audio, when, 0.5, [{ frequency: 523.25, gain: 0.11, decay: 0.48 }])
+      strike(audio, when + 0.13, 0.38, [{ frequency: 783.99, gain: 0.08, decay: 0.62 }])
+    } catch {
+      // A closed audio context should not block the check-in.
+    }
+  }
+  if (audio.state === 'suspended') {
+    void audio.resume().then(start).catch(() => undefined)
+    return
+  }
+  start()
+}
+
 export function installAudioUnlock(): void {
   if (installed || typeof window === 'undefined') return
   installed = true

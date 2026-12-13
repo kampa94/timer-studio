@@ -22,7 +22,15 @@ import { downloadTextFile } from '../download'
 import { sessionRepository } from '../storage'
 import { isWakeLockSupported } from '../wakeLock'
 
-const { settings, status, setTheme, setDefaultDurationMinutes, setKeepScreenAwake } = useSettings()
+const {
+  settings,
+  status,
+  setTheme,
+  setDefaultDurationMinutes,
+  setKeepScreenAwake,
+  setPresenceCheckEnabled,
+  setPresenceCheckIntervalMinutes,
+} = useSettings()
 const { sessions, loaded, refresh } = useSessions()
 const { reopen } = useInstallPrompt()
 const wakeLockSupported = isWakeLockSupported()
@@ -32,7 +40,42 @@ const backupStatus = ref('')
 const backupIsError = ref(false)
 const importing = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
+const presenceNote = ref('')
 let syncing = false
+
+function onPresenceToggle(): void {
+  const next = !settings.value.presenceCheckEnabled
+  presenceNote.value = next ? offerPresenceNotification() : ''
+  void setPresenceCheckEnabled(next)
+}
+
+function offerPresenceNotification(): string {
+  if (typeof Notification === 'undefined') {
+    return 'Questo browser non mostra notifiche. Il controllo resta nell\'app.'
+  }
+  if (Notification.permission === 'granted') {
+    return 'Se la scheda non è in primo piano, arriva anche una notifica.'
+  }
+  if (Notification.permission === 'denied') {
+    return 'Le notifiche sono bloccate. Il controllo resta comunque nell\'app.'
+  }
+  void Notification.requestPermission().then((result) => {
+    presenceNote.value = result === 'granted'
+      ? 'Se la scheda non è in primo piano, arriva anche una notifica.'
+      : 'Nessun problema: il controllo resta nell\'app anche senza notifiche.'
+  }).catch(() => {
+    presenceNote.value = 'Questo browser non mostra notifiche. Il controllo resta nell\'app.'
+  })
+  return ''
+}
+
+function onPresenceInterval(event: Event): void {
+  const input = event.target
+  if (!(input instanceof HTMLInputElement)) return
+  const value = Number(input.value)
+  if (!Number.isFinite(value)) return
+  void setPresenceCheckIntervalMinutes(value)
+}
 
 onMounted(() => {
   void refresh()
@@ -127,7 +170,7 @@ async function onImport(event: Event): Promise<void> {
     <PageIntro
       kicker="Dispositivo"
       title="Impostazioni"
-      lead="La durata, il tema e lo schermo restano salvati solo su questo dispositivo."
+      lead="La durata, il tema, lo schermo e il controllo presenza restano salvati solo su questo dispositivo."
     />
 
     <div>
@@ -185,6 +228,43 @@ async function onImport(event: Event): Promise<void> {
         >
           <span class="switch-thumb" aria-hidden="true" />
         </button>
+      </div>
+    </div>
+
+    <div class="mt-8">
+      <p class="kicker">Presenza</p>
+      <div class="mt-3 flex max-w-md items-center justify-between gap-4">
+        <div class="min-w-0">
+          <p id="presenza-label" class="m-0 font-semibold">Controllo presenza ("Stai ancora studiando?")</p>
+          <p class="mt-1 mb-0 text-sm text-muted">Durante lo studio chiede, a intervalli, se sei ancora sul pezzo.</p>
+        </div>
+        <button
+          type="button"
+          class="switch"
+          role="switch"
+          aria-labelledby="presenza-label"
+          :aria-checked="settings.presenceCheckEnabled"
+          @click="onPresenceToggle"
+        >
+          <span class="switch-thumb" aria-hidden="true" />
+        </button>
+      </div>
+      <div v-if="settings.presenceCheckEnabled" class="mt-4 max-w-md">
+        <label class="kicker" for="presenza-intervallo">Minuti di studio effettivo</label>
+        <input
+          id="presenza-intervallo"
+          class="field mt-2"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="240"
+          step="1"
+          :value="settings.presenceCheckIntervalMinutes"
+          aria-describedby="presenza-nota"
+          @change="onPresenceInterval"
+        />
+        <p id="presenza-nota" class="mt-2 mb-0 text-sm text-muted">Se non rispondi entro 30 secondi, il timer passa automaticamente in pausa.</p>
+        <p v-if="presenceNote" class="mt-2 mb-0 text-sm text-muted" role="status">{{ presenceNote }}</p>
       </div>
     </div>
 

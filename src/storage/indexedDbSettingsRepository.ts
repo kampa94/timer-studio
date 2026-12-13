@@ -15,6 +15,8 @@ export class IndexedDbSettingsRepository implements SettingsRepository {
       || row.theme !== normalized.theme
       || row.defaultDurationMinutes !== normalized.defaultDurationMinutes
       || row.keepScreenAwake !== normalized.keepScreenAwake
+      || row.presenceCheckEnabled !== normalized.presenceCheckEnabled
+      || row.presenceCheckIntervalMinutes !== normalized.presenceCheckIntervalMinutes
     ) {
       await this.database.settings.put(normalized)
     }

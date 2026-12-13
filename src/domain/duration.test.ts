@@ -21,12 +21,16 @@ describe('duration and settings', () => {
       theme: 'light',
       defaultDurationMinutes: 90,
       keepScreenAwake: false,
+      presenceCheckEnabled: false,
+      presenceCheckIntervalMinutes: 30,
     })
     expect(normalizeSettings({ id: 'settings', theme: 'dark', defaultDurationMinutes: 0 })).toEqual({
       id: 'settings',
       theme: 'dark',
       defaultDurationMinutes: 1,
       keepScreenAwake: false,
+      presenceCheckEnabled: false,
+      presenceCheckIntervalMinutes: 30,
     })
     expect(normalizeNotes('a'.repeat(600))).toHaveLength(500)
   })

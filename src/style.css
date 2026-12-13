@@ -2,6 +2,30 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@property --app-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4efe6;
+}
+
+@property --app-elevated {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fffaf3;
+}
+
+@property --app-sidebar {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ebe3d4;
+}
+
+@property --app-line {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e0d5c3;
+}
+
 :root {
   color-scheme: light;
   --app-bg: #f4efe6;
@@ -40,6 +64,43 @@
   --app-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
 }
 
+/* Soft phase washes. Hex values match SURFACE_COLORS in theme.ts. */
+:root[data-phase='study'] {
+  --app-bg: #d4edcc;
+  --app-elevated: #f4fbf2;
+  --app-sidebar: #c5e4ba;
+  --app-line: #b3d6a8;
+  --app-ring-study: #0b6a30;
+  --app-ring-pause: #8f4a00;
+}
+
+:root[data-phase='pause'] {
+  --app-bg: #f7d4a6;
+  --app-elevated: #fff6ea;
+  --app-sidebar: #f0c48e;
+  --app-line: #e4b56f;
+  --app-ring-study: #0b6a30;
+  --app-ring-pause: #8f4a00;
+}
+
+:root.dark[data-phase='study'] {
+  --app-bg: #173528;
+  --app-elevated: #214833;
+  --app-sidebar: #1c3e2d;
+  --app-line: #356348;
+  --app-ring-study: #5ee092;
+  --app-ring-pause: #f2c85a;
+}
+
+:root.dark[data-phase='pause'] {
+  --app-bg: #3a2416;
+  --app-elevated: #4c3120;
+  --app-sidebar: #432c1c;
+  --app-line: #6d4c32;
+  --app-ring-study: #46d484;
+  --app-ring-pause: #ffd36a;
+}
+
 @theme inline {
   --font-sans: "Outfit Variable", "Outfit", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Fraunces Variable", "Fraunces", ui-serif, Georgia, serif;
@@ -61,6 +122,12 @@
 @layer base {
   html {
     background: var(--app-bg);
+    transition:
+      --app-bg 0.65s ease,
+      --app-elevated 0.65s ease,
+      --app-sidebar 0.65s ease,
+      --app-line 0.65s ease,
+      background-color 0.65s ease;
   }
 
   body {
@@ -70,6 +137,7 @@
     color: var(--app-fg);
     font-family: "Outfit Variable", "Outfit", ui-sans-serif, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+    transition: background-color 0.65s ease;
   }
 
   button,
@@ -351,21 +419,60 @@ textarea.field {
   min-width: 0;
 }
 
+.counter-button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  text-align: left;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.counter-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.counter-ready {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--app-fg) 42%, var(--app-line));
+}
+
+.counter-ready:not(:disabled):hover {
+  transform: translateY(-2px);
+  border-style: solid;
+}
+
+.counter-ready:not(:disabled):active {
+  transform: translateY(0) scale(0.985);
+}
+
+.counter-ready:disabled {
+  border-style: solid;
+  border-color: var(--app-line);
+}
+
 .counter .kicker {
+  display: block;
   letter-spacing: 0.08em;
 }
 
 .counter-study {
   border-color: var(--app-study);
+  border-style: solid;
   background: var(--app-study-bg);
+  box-shadow: 0 0 0 1px var(--app-ring-study), 0 14px 32px color-mix(in srgb, var(--app-ring-study) 28%, transparent);
 }
 
 .counter-pause {
   border-color: var(--app-pause);
+  border-style: solid;
   background: var(--app-pause-bg);
+  box-shadow: 0 0 0 1px var(--app-ring-pause), 0 14px 32px color-mix(in srgb, var(--app-ring-pause) 30%, transparent);
 }
 
 .counter-time {
+  display: block;
   margin: 0.45rem 0 0;
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: clamp(1.25rem, 5vw, 2.15rem);
@@ -381,6 +488,51 @@ textarea.field {
 .counter-pause .counter-time,
 .counter-pause .counter-state {
   color: var(--app-pause);
+}
+
+.counter-ready .counter-state {
+  color: var(--app-fg);
+}
+
+/* Active cards follow the phase wash, so a long session does not pair peach with green or teal with amber. */
+:root[data-phase='study'] .counter-study {
+  background: #e4f5dc;
+  border-color: #1b7a3c;
+}
+
+:root[data-phase='study'] .counter-study .counter-time,
+:root[data-phase='study'] .counter-study .counter-state {
+  color: #145c30;
+}
+
+:root[data-phase='pause'] .counter-pause {
+  background: #ffe6c2;
+  border-color: #a85a04;
+}
+
+:root[data-phase='pause'] .counter-pause .counter-time,
+:root[data-phase='pause'] .counter-pause .counter-state {
+  color: #7a3d08;
+}
+
+:root.dark[data-phase='study'] .counter-study {
+  background: #1c4d34;
+  border-color: #5ee092;
+}
+
+:root.dark[data-phase='study'] .counter-study .counter-time,
+:root.dark[data-phase='study'] .counter-study .counter-state {
+  color: #d4f5df;
+}
+
+:root.dark[data-phase='pause'] .counter-pause {
+  background: #5c3d22;
+  border-color: #ffd36a;
+}
+
+:root.dark[data-phase='pause'] .counter-pause .counter-time,
+:root.dark[data-phase='pause'] .counter-pause .counter-state {
+  color: #ffe3c2;
 }
 
 .counter-state {
@@ -589,6 +741,44 @@ textarea.field {
   font-weight: 560;
   letter-spacing: -0.03em;
   line-height: 1.15;
+}
+
+.checkin-meter {
+  height: 0.45rem;
+  margin-top: 1.15rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--app-line);
+}
+
+.checkin-meter-bar {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: var(--app-ring-study);
+  transition: transform 0.2s linear;
+}
+
+.checkin-seconds {
+  margin: 0.55rem 0 0;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  text-align: center;
+}
+
+.presence-notice {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--app-ring-pause);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--app-ring-pause) 18%, var(--app-elevated));
+  padding: 0.8rem 0.9rem;
 }
 
 .confirm-actions {
@@ -897,9 +1087,13 @@ textarea.field {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html,
+  body,
   .bell-icon,
   .btn,
   .switch-thumb,
+  .counter-button,
+  .checkin-meter-bar,
   .page-enter-active,
   .page-leave-active,
   .drawer-enter-active,
