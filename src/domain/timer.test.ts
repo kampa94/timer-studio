@@ -83,7 +83,7 @@ describe('timer math', () => {
     expect(snap.studyMs + snap.pauseMs).toBe(snap.totalMs)
   })
 
-  it('labels the single control Start, Pausa, or Riprendi', () => {
+  it('labels the single control Start, Pausetta?, or Sono concentrato a bomba!', () => {
     expect(phaseActionLabel('idle')).toBe('Start')
     expect(phaseActionLabel('study')).toBe('Pausetta?')
     expect(phaseActionLabel('pause')).toBe('Sono concentrato a bomba!')

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import CloseConfirm from '../components/CloseConfirm.vue'
 import CloseFab from '../components/CloseFab.vue'
 import CounterCard from '../components/CounterCard.vue'
 import DurationField from '../components/DurationField.vue'
@@ -7,10 +8,10 @@ import PageIntro from '../components/PageIntro.vue'
 import SplitBar from '../components/SplitBar.vue'
 import SubjectField from '../components/SubjectField.vue'
 import TotalClock from '../components/TotalClock.vue'
-import { notifySessionSaved } from '../composables/sessionToast'
 import { useSessions } from '../composables/useSessions'
 import { useSettings } from '../composables/useSettings'
 import { useTimer } from '../composables/useTimer'
+import { reduceClosePrompt, type ClosePromptAction } from '../domain/closeConfirm'
 import { durationToMs, joinMinutes, splitMinutes } from '../domain/duration'
 import { countdownCaption, displaySubject, formatClock, formatDateTime, formatSignedClock, scartoPhrase } from '../domain/format'
 import { buildRing } from '../domain/ring'
@@ -21,9 +22,11 @@ const { active, summary, snapshot, busy, nowMs, startNew, pause, resume, close, 
 const { subjects, refresh } = useSessions()
 
 const subject = ref('')
-const hours = ref(3)
-const minutes = ref(0)
+const hours = ref(1)
+const minutes = ref(30)
 const durationTouched = ref(false)
+const confirming = ref(false)
+const closeFab = ref<{ focus: () => void } | null>(null)
 
 watch(
   () => settings.value.defaultDurationMinutes,
@@ -83,7 +86,25 @@ async function onClose(): Promise<void> {
   const saved = await close()
   if (!saved) return
   await refresh()
-  notifySessionSaved(saved.id)
+}
+
+function requestClose(): void {
+  if (busy.value) return
+  const next = reduceClosePrompt(confirming.value ? 'open' : 'closed', 'request')
+  confirming.value = next.prompt === 'open'
+}
+
+function dismissConfirm(action: Extract<ClosePromptAction, 'cancel' | 'escape' | 'backdrop'>): void {
+  const next = reduceClosePrompt('open', action)
+  confirming.value = next.prompt === 'open'
+  if (!next.save) void nextTick(() => closeFab.value?.focus())
+}
+
+async function confirmClose(): Promise<void> {
+  const next = reduceClosePrompt('open', 'confirm')
+  confirming.value = next.prompt === 'open'
+  if (!next.save) return
+  await onClose()
 }
 </script>
 
@@ -135,7 +156,15 @@ async function onClose(): Promise<void> {
     >
       {{ toggleLabel }}
     </button>
-    <CloseFab :disabled="busy" @click="onClose" />
+    <CloseFab ref="closeFab" :disabled="busy" @click="requestClose" />
+    <CloseConfirm
+      v-if="confirming"
+      :busy="busy"
+      @cancel="dismissConfirm('cancel')"
+      @escape="dismissConfirm('escape')"
+      @backdrop="dismissConfirm('backdrop')"
+      @confirm="confirmClose"
+    />
   </section>
 
   <section v-else-if="summary">

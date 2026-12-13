@@ -1,4 +1,4 @@
-export const DEFAULT_DURATION_MINUTES = 180
+export const DEFAULT_DURATION_MINUTES = 90
 export const MIN_DURATION_MINUTES = 1
 export const MAX_DURATION_MINUTES = 24 * 60
 

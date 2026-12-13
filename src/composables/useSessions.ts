@@ -1,7 +1,6 @@
 import { computed, ref } from 'vue'
 import { listSubjects } from '../domain/dashboard'
 import { normalizeNotes } from '../domain/notes'
-import { applySessionDeletion } from '../domain/sessionUndo'
 import type { SavedSession } from '../domain/types'
 import { sessionRepository } from '../storage'
 import { reportError } from './appError'
@@ -39,7 +38,7 @@ export function useSessions() {
   async function remove(id: string): Promise<void> {
     await sessionRepository.deleteSession(id)
     refreshToken += 1
-    sessions.value = applySessionDeletion(sessions.value, null, id).sessions
+    sessions.value = sessions.value.filter((session) => session.id !== id)
   }
 
   return { sessions, loaded, subjects, refresh, saveNotes, remove }

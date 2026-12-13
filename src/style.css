@@ -543,6 +543,66 @@ textarea.field {
   opacity: 0.5;
 }
 
+.logo-mark {
+  display: block;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  overflow: hidden;
+  border-radius: 22%;
+}
+
+:root.dark .logo-mark {
+  box-shadow: 0 0 0 1px rgba(246, 241, 232, 0.42);
+}
+
+.confirm-root {
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+}
+
+.confirm-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 16, 12, 0.46);
+}
+
+:root.dark .confirm-backdrop {
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.confirm-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(28rem, 100%);
+  padding: 1.4rem 1.25rem 1.2rem;
+}
+
+.confirm-title {
+  margin: 0;
+  font-family: "Fraunces Variable", "Fraunces", ui-serif, Georgia, serif;
+  font-size: clamp(1.55rem, 4vw, 1.9rem);
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.confirm-actions {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.35rem;
+}
+
+@media (min-width: 480px) {
+  .confirm-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .stepper {
   display: flex;
   align-items: center;
@@ -836,84 +896,6 @@ textarea.field {
   border: 0;
 }
 
-.toast {
-  position: fixed;
-  z-index: 45;
-  left: 50%;
-  bottom: max(1.25rem, env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  gap: 0.15rem;
-  width: min(28rem, calc(100vw - 1.5rem));
-  transform: translateX(-50%);
-  border-radius: 999px;
-  background: var(--app-fg);
-  color: var(--app-bg);
-  padding: 0.35rem 0.35rem 0.35rem 1rem;
-  box-shadow: var(--app-shadow);
-}
-
-.toast-quiet {
-  padding-right: 1rem;
-}
-
-.toast-message {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.toast-action {
-  margin-left: auto;
-  flex: none;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  min-height: 2.75rem;
-  padding: 0 0.85rem;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
-.toast-action:disabled,
-.toast-close:disabled {
-  opacity: 0.5;
-}
-
-.toast-close {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-}
-
-.toast-close:hover,
-.toast-action:hover {
-  background: color-mix(in srgb, var(--app-bg) 14%, transparent);
-}
-
-.toast-enter-active,
-.toast-leave-active {
-  transition: opacity 0.18s ease, transform 0.18s ease;
-}
-
-.toast-enter-from,
-.toast-leave-to {
-  opacity: 0;
-  transform: translate(-50%, 0.6rem);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .bell-icon,
   .btn,
@@ -923,9 +905,7 @@ textarea.field {
   .drawer-enter-active,
   .drawer-leave-active,
   .drawer-enter-active .drawer-panel,
-  .drawer-leave-active .drawer-panel,
-  .toast-enter-active,
-  .toast-leave-active {
+  .drawer-leave-active .drawer-panel {
     animation: none;
     transition: none;
   }
