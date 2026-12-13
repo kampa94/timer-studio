@@ -1,7 +1,7 @@
 {
   "name": "timer-studio",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -23,6 +23,9 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.6.0",
+    "fake-indexeddb": "^6.2.9",
+    "happy-dom": "^21.0.4",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",

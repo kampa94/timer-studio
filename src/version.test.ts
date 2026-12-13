@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { APP_VERSION } from './version'
 
 describe('app version', () => {
-  it('reads v1.0.0 from package.json', () => {
+  it('reads v1.1.0 from package.json', () => {
     const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
-    expect(pkg.version).toBe('1.0.0')
+    expect(pkg.version).toBe('1.1.0')
     expect(APP_VERSION).toBe(pkg.version)
   })
 })
