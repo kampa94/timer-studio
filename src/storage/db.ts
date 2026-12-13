@@ -6,8 +6,8 @@ export class TimerStudioDB extends Dexie {
   activeSession!: Table<ActiveSession, string>
   settings!: Table<Settings, string>
 
-  constructor() {
-    super('timer-studio')
+  constructor(name = 'timer-studio') {
+    super(name)
     this.version(1).stores({
       sessions: 'id, subject, endedAt',
       activeSession: 'key',

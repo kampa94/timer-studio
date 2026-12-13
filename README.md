@@ -62,6 +62,15 @@ npm run preview
 
 `npm run icons` rigenera le PNG in `public/icons` a partire da `public/favicon.svg`. Non servono file audio: la campanella è sintetizzata con la Web Audio API.
 
+## Versione
+
+Ogni pull request verso `main` alza il campo `version` in `package.json` e, se c'è, in `package-lock.json`. Il numero deve essere un semver strettamente maggiore di quello su `main`.
+
+- Una funzionalità nuova alza la minor (`1.0.0` → `1.1.0`).
+- Una correzione alza la patch (`1.1.0` → `1.1.1`).
+
+Il controllo è in `.github/workflows/version-bump.yml`: la pull request fallisce se la versione non è maggiore.
+
 ## Note tecniche
 
 ### Accuratezza basata sui timestamp

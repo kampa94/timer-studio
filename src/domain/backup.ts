@@ -2,12 +2,14 @@ import { displaySubject } from './format'
 import { normalizeNotes } from './notes'
 import { SUBJECT_MAX_LENGTH, type ClosedSegment, type SavedSession, type SegmentKind } from './types'
 
-export const BACKUP_VERSION = 1
-export const BACKUP_APP = 'timer-studio'
-export const INVALID_BACKUP_MESSAGE = 'File non valido. Scegli un backup JSON di Timer Studio.'
-export const UNSUPPORTED_BACKUP_MESSAGE = 'Versione del backup non supportata.'
+export const INVALID_CSV_MESSAGE = 'File non valido. Scegli un CSV esportato da Timer Studio.'
 
-const CSV_HEADERS = [
+/**
+ * The columns through `note` are the readable sheet: Italian headers, clocks, and the
+ * subject as shown in the app. The columns after `note` rebuild a session without
+ * losing the id, the stored subject, millisecond timestamps, or the segments.
+ */
+export const CSV_HEADERS = [
   'data',
   'materia',
   'durata prevista',
@@ -15,16 +17,24 @@ const CSV_HEADERS = [
   'pause',
   'scarto',
   'note',
+  'id',
+  'soggetto',
+  'inizio',
+  'fine',
+  'tempo totale',
+  'tempo totale ms',
+  'durata prevista ms',
+  'studio effettivo ms',
+  'pause ms',
+  'scarto ms',
+  'segmenti',
+  'campanella',
 ] as const
 
-export interface SessionBackup {
-  version: typeof BACKUP_VERSION
-  app: typeof BACKUP_APP
-  exportedAt: string
-  sessions: SavedSession[]
-}
+type CsvHeader = (typeof CSV_HEADERS)[number]
+type CsvDelimiter = ',' | ';'
 
-export type BackupParseResult =
+export type CsvParseResult =
   | { ok: true; sessions: SavedSession[] }
   | { ok: false; message: string }
 
@@ -34,44 +44,10 @@ export interface SessionImportPlan {
   skipped: number
 }
 
-export function jsonBackupFilename(date: Date): string {
-  return `timer-studio-backup-${formatBackupDate(date)}.json`
-}
+const REQUIRED_HEADERS = new Set<string>(CSV_HEADERS)
 
 export function csvBackupFilename(date: Date): string {
   return `timer-studio-sessioni-${formatBackupDate(date)}.csv`
-}
-
-export function serializeBackup(sessions: readonly SavedSession[], exportedAt: Date): string {
-  const payload: SessionBackup = {
-    version: BACKUP_VERSION,
-    app: BACKUP_APP,
-    exportedAt: exportedAt.toISOString(),
-    sessions: sessions.map(toPlainSession),
-  }
-  return `${JSON.stringify(payload, null, 2)}\n`
-}
-
-export function parseBackup(text: string): BackupParseResult {
-  let data: unknown
-  try {
-    data = JSON.parse(text.replace(/^\uFEFF/, '').trim())
-  } catch {
-    return { ok: false, message: INVALID_BACKUP_MESSAGE }
-  }
-  if (!isRecord(data)) return { ok: false, message: INVALID_BACKUP_MESSAGE }
-  if (typeof data.version !== 'number') return { ok: false, message: INVALID_BACKUP_MESSAGE }
-  if (data.version !== BACKUP_VERSION) return { ok: false, message: UNSUPPORTED_BACKUP_MESSAGE }
-  if (data.app !== BACKUP_APP || !Array.isArray(data.sessions)) {
-    return { ok: false, message: INVALID_BACKUP_MESSAGE }
-  }
-  const sessions: SavedSession[] = []
-  for (const item of data.sessions) {
-    const session = normalizeImportedSession(item)
-    if (!session) return { ok: false, message: INVALID_BACKUP_MESSAGE }
-    sessions.push(session)
-  }
-  return { ok: true, sessions }
 }
 
 export function planSessionImport(
@@ -109,17 +85,239 @@ export function serializeSessionsCsv(sessions: readonly SavedSession[], timeZone
   const rows = [...sessions].sort((left, right) => left.endedAt - right.endedAt || left.id.localeCompare(right.id))
   const lines = [
     CSV_HEADERS.join(','),
-    ...rows.map((session) => [
-      formatCsvDate(session.endedAt, timeZone),
-      displaySubject(session.subject),
-      formatCsvClock(session.plannedDurationMs),
-      formatCsvClock(session.studyMs),
-      formatCsvClock(session.pauseMs),
-      formatCsvSignedClock(session.deltaMs),
-      session.notes,
-    ].map(csvEscape).join(',')),
+    ...rows.map((session) => sessionCells(session, timeZone).map((value) => csvEscape(value, ',')).join(',')),
   ]
   return `\uFEFF${lines.join('\r\n')}\r\n`
+}
+
+export function parseSessionsCsv(text: string): CsvParseResult {
+  const source = text.replace(/^\uFEFF/, '')
+  if (source.trim() === '') return { ok: false, message: INVALID_CSV_MESSAGE }
+  const table = chooseTable(source)
+  if (!table) return { ok: false, message: INVALID_CSV_MESSAGE }
+  return sessionsFromTable(table)
+}
+
+function chooseTable(source: string): string[][] | null {
+  const comma = parseRecords(source, ',')
+  if (comma && headerIndex(comma[0] ?? [])) return comma
+  const semicolon = parseRecords(source, ';')
+  if (semicolon && headerIndex(semicolon[0] ?? [])) return semicolon
+  return null
+}
+
+function sessionsFromTable(table: string[][]): CsvParseResult {
+  const index = headerIndex(table[0] ?? [])
+  if (!index) return { ok: false, message: INVALID_CSV_MESSAGE }
+  const width = table[0]?.length ?? 0
+  const sessions: SavedSession[] = []
+  for (let record = 1; record < table.length; record += 1) {
+    const row = table[record] ?? []
+    if (isBlank(row)) continue
+    if (row.length !== width) return { ok: false, message: invalidRow(record + 1) }
+    const session = sessionFromRow(row, index)
+    if (!session) return { ok: false, message: invalidRow(record + 1) }
+    sessions.push(session)
+  }
+  return { ok: true, sessions }
+}
+
+function sessionFromRow(row: string[], index: Map<string, number>): SavedSession | null {
+  const id = cell(row, index, 'id').trim()
+  if (!id) return null
+  const subject = cell(row, index, 'soggetto').trim().slice(0, SUBJECT_MAX_LENGTH)
+  const startedAt = parseInteger(cell(row, index, 'inizio'))
+  const endedAt = parseInteger(cell(row, index, 'fine'))
+  const totalMs = parseNonNegative(cell(row, index, 'tempo totale ms'))
+  const plannedDurationMs = parseNonNegative(cell(row, index, 'durata prevista ms'))
+  const studyMs = parseNonNegative(cell(row, index, 'studio effettivo ms'))
+  const pauseMs = parseNonNegative(cell(row, index, 'pause ms'))
+  const deltaMs = parseInteger(cell(row, index, 'scarto ms'))
+  const segments = parseSegments(cell(row, index, 'segmenti'))
+  const bellRang = parseBell(cell(row, index, 'campanella'))
+  if (
+    startedAt === null
+    || endedAt === null
+    || totalMs === null
+    || plannedDurationMs === null
+    || studyMs === null
+    || pauseMs === null
+    || deltaMs === null
+    || !segments
+    || bellRang === null
+  ) {
+    return null
+  }
+  return {
+    id,
+    subject,
+    plannedDurationMs,
+    startedAt,
+    endedAt,
+    segments,
+    studyMs,
+    pauseMs,
+    totalMs,
+    deltaMs,
+    notes: normalizeNotes(cell(row, index, 'note')),
+    bellRang,
+  }
+}
+
+function sessionCells(session: SavedSession, timeZone?: string): string[] {
+  const values: Record<CsvHeader, string> = {
+    data: formatCsvDate(session.endedAt, timeZone),
+    materia: displaySubject(session.subject),
+    'durata prevista': formatCsvClock(session.plannedDurationMs),
+    'studio effettivo': formatCsvClock(session.studyMs),
+    pause: formatCsvClock(session.pauseMs),
+    scarto: formatCsvSignedClock(session.deltaMs),
+    note: session.notes,
+    id: session.id,
+    soggetto: session.subject,
+    inizio: String(session.startedAt),
+    fine: String(session.endedAt),
+    'tempo totale': formatCsvClock(session.totalMs),
+    'tempo totale ms': String(session.totalMs),
+    'durata prevista ms': String(session.plannedDurationMs),
+    'studio effettivo ms': String(session.studyMs),
+    'pause ms': String(session.pauseMs),
+    'scarto ms': String(session.deltaMs),
+    segmenti: JSON.stringify(session.segments.map((segment) => ({
+      kind: segment.kind,
+      startMs: segment.startMs,
+      endMs: segment.endMs,
+    }))),
+    campanella: session.bellRang ? 'sì' : 'no',
+  }
+  return CSV_HEADERS.map((header) => values[header])
+}
+
+function headerIndex(cells: string[]): Map<string, number> | null {
+  if (cells.length === 0) return null
+  const names = cells.map((value) => value.trim())
+  if (names.some((name) => name === '')) return null
+  if (new Set(names).size !== names.length) return null
+  for (const header of REQUIRED_HEADERS) {
+    if (!names.includes(header)) return null
+  }
+  return new Map(names.map((name, position) => [name, position]))
+}
+
+function cell(row: string[], index: Map<string, number>, name: CsvHeader): string {
+  const position = index.get(name)
+  return position === undefined ? '' : row[position] ?? ''
+}
+
+function invalidRow(recordNumber: number): string {
+  return `File non valido. La riga ${recordNumber} non è una sessione di Timer Studio.`
+}
+
+function isBlank(row: string[]): boolean {
+  return row.every((value) => value.trim() === '')
+}
+
+function parseRecords(source: string, delimiter: CsvDelimiter): string[][] | null {
+  const rows: string[][] = []
+  let row: string[] = []
+  let field = ''
+  let inQuotes = false
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index]
+    if (inQuotes) {
+      if (char === '"') {
+        if (source[index + 1] === '"') {
+          field += '"'
+          index += 1
+          continue
+        }
+        inQuotes = false
+        continue
+      }
+      field += char ?? ''
+      continue
+    }
+    if (char === '"') {
+      if (field !== '') return null
+      inQuotes = true
+      continue
+    }
+    if (char === delimiter) {
+      row.push(field)
+      field = ''
+      continue
+    }
+    if (char === '\r' || char === '\n') {
+      row.push(field)
+      rows.push(row)
+      row = []
+      field = ''
+      if (char === '\r' && source[index + 1] === '\n') index += 1
+      continue
+    }
+    field += char ?? ''
+  }
+  if (inQuotes) return null
+  if (field !== '' || row.length > 0) {
+    row.push(field)
+    rows.push(row)
+  }
+  return rows
+}
+
+function parseSegments(value: string): ClosedSegment[] | null {
+  let data: unknown
+  try {
+    data = JSON.parse(value.trim())
+  } catch {
+    return null
+  }
+  if (!Array.isArray(data)) return null
+  const segments: ClosedSegment[] = []
+  for (const item of data) {
+    const segment = normalizeSegment(item)
+    if (!segment) return null
+    segments.push(segment)
+  }
+  return segments
+}
+
+function normalizeSegment(value: unknown): ClosedSegment | null {
+  if (!isRecord(value) || !isSegmentKind(value.kind)) return null
+  if (!isSafeInteger(value.startMs) || !isSafeInteger(value.endMs)) return null
+  return { kind: value.kind, startMs: value.startMs, endMs: value.endMs }
+}
+
+function isSafeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value)
+}
+
+function parseBell(value: string): boolean | null {
+  const trimmed = value.trim()
+  if (trimmed === 'sì') return true
+  if (trimmed === 'no') return false
+  return null
+}
+
+function parseNonNegative(value: string): number | null {
+  const parsed = parseInteger(value)
+  if (parsed === null || parsed < 0) return null
+  return parsed
+}
+
+function parseInteger(value: string): number | null {
+  const trimmed = value.trim()
+  if (!/^(0|-?[1-9]\d*)$/.test(trimmed)) return null
+  const parsed = Number(trimmed)
+  return Number.isSafeInteger(parsed) ? parsed : null
+}
+
+function isSegmentKind(value: unknown): value is SegmentKind {
+  return value === 'study' || value === 'pause'
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function formatBackupDate(date: Date): string {
@@ -157,87 +355,11 @@ function formatCsvSignedClock(ms: number): string {
   return formatCsvClock(ms)
 }
 
-function csvEscape(value: string): string {
-  if (/[",\r\n]/.test(value)) return `"${value.replaceAll('"', '""')}"`
+function csvEscape(value: string, delimiter: CsvDelimiter): string {
+  if (value.includes(delimiter) || /["\r\n]/.test(value)) return `"${value.replaceAll('"', '""')}"`
   return value
 }
 
 function pad(value: number): string {
   return String(value).padStart(2, '0')
-}
-
-function toPlainSession(session: SavedSession): SavedSession {
-  return {
-    id: session.id,
-    subject: session.subject,
-    plannedDurationMs: session.plannedDurationMs,
-    startedAt: session.startedAt,
-    endedAt: session.endedAt,
-    segments: session.segments.map((segment) => ({
-      kind: segment.kind,
-      startMs: segment.startMs,
-      endMs: segment.endMs,
-    })),
-    studyMs: session.studyMs,
-    pauseMs: session.pauseMs,
-    totalMs: session.totalMs,
-    deltaMs: session.deltaMs,
-    notes: session.notes,
-    bellRang: session.bellRang,
-  }
-}
-
-function normalizeImportedSession(value: unknown): SavedSession | null {
-  if (!isRecord(value)) return null
-  const id = typeof value.id === 'string' ? value.id.trim() : ''
-  if (!id || typeof value.subject !== 'string' || typeof value.notes !== 'string' || typeof value.bellRang !== 'boolean') {
-    return null
-  }
-  if (!nonNegative(value.plannedDurationMs) || !nonNegative(value.studyMs) || !nonNegative(value.pauseMs) || !nonNegative(value.totalMs)) {
-    return null
-  }
-  if (!finiteNumber(value.startedAt) || !finiteNumber(value.endedAt) || !finiteNumber(value.deltaMs)) return null
-  if (!Array.isArray(value.segments)) return null
-  const segments: ClosedSegment[] = []
-  for (const segment of value.segments) {
-    const closed = normalizeSegment(segment)
-    if (!closed) return null
-    segments.push(closed)
-  }
-  return {
-    id,
-    subject: value.subject.trim().slice(0, SUBJECT_MAX_LENGTH),
-    plannedDurationMs: value.plannedDurationMs,
-    startedAt: value.startedAt,
-    endedAt: value.endedAt,
-    segments,
-    studyMs: value.studyMs,
-    pauseMs: value.pauseMs,
-    totalMs: value.totalMs,
-    deltaMs: value.deltaMs,
-    notes: normalizeNotes(value.notes),
-    bellRang: value.bellRang,
-  }
-}
-
-function normalizeSegment(value: unknown): ClosedSegment | null {
-  if (!isRecord(value)) return null
-  if (!isSegmentKind(value.kind) || !finiteNumber(value.startMs) || !finiteNumber(value.endMs)) return null
-  return { kind: value.kind, startMs: value.startMs, endMs: value.endMs }
-}
-
-function isSegmentKind(value: unknown): value is SegmentKind {
-  return value === 'study' || value === 'pause'
-}
-
-function finiteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value)
-}
-
-function nonNegative(value: unknown): value is number {
-  return finiteNumber(value) && value >= 0
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

@@ -34,13 +34,18 @@ defineExpose({ focusClose })
 <template>
   <div class="sidebar">
     <div class="flex items-start justify-between gap-2 px-2">
-      <div class="flex min-w-0 items-center gap-3">
+      <RouterLink
+        to="/"
+        class="brand-link"
+        aria-label="Vai alla schermata Timer"
+        @click="emit('navigate')"
+      >
         <LogoMark />
-        <div class="min-w-0">
-          <p class="font-display text-[1.35rem] leading-none tracking-tight">Timer Studio</p>
-          <p class="mt-1 text-sm text-muted">a due contatori</p>
-        </div>
-      </div>
+        <span class="min-w-0">
+          <span class="block font-display text-[1.35rem] leading-none tracking-tight">Timer Studio</span>
+          <span class="mt-1 block text-sm text-muted">a due contatori</span>
+        </span>
+      </RouterLink>
       <button
         v-if="closable"
         ref="closeButton"

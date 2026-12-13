@@ -1,0 +1,31 @@
+name: Version bump
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Version is greater than main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pull request head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Fetch base commit
+        run: git fetch --no-tags origin ${{ github.event.pull_request.base.sha }}
+
+      - name: Use Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Require a strictly greater semver
+        run: node --experimental-strip-types scripts/check-version-bump.ts ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}

@@ -8,13 +8,11 @@ import { STORAGE_ERROR } from '../composables/messages'
 import { useSessions } from '../composables/useSessions'
 import { useSettings } from '../composables/useSettings'
 import {
-  INVALID_BACKUP_MESSAGE,
+  INVALID_CSV_MESSAGE,
   csvBackupFilename,
   describeImportResult,
-  jsonBackupFilename,
-  parseBackup,
+  parseSessionsCsv,
   planSessionImport,
-  serializeBackup,
   serializeSessionsCsv,
 } from '../domain/backup'
 import { MIN_DURATION_MINUTES, joinMinutes, splitMinutes } from '../domain/duration'
@@ -115,12 +113,6 @@ function setBackupMessage(message: string, isError = false): void {
   backupIsError.value = isError
 }
 
-function exportJson(): void {
-  const now = new Date()
-  downloadTextFile(jsonBackupFilename(now), serializeBackup(sessions.value, now), 'application/json')
-  setBackupMessage('Backup JSON scaricato.')
-}
-
 function exportCsv(): void {
   const now = new Date()
   downloadTextFile(csvBackupFilename(now), serializeSessionsCsv(sessions.value), 'text/csv;charset=utf-8')
@@ -143,10 +135,10 @@ async function onImport(event: Event): Promise<void> {
     try {
       text = await file.text()
     } catch {
-      setBackupMessage(INVALID_BACKUP_MESSAGE, true)
+      setBackupMessage(INVALID_CSV_MESSAGE, true)
       return
     }
-    const parsed = parseBackup(text)
+    const parsed = parseSessionsCsv(text)
     if (!parsed.ok) {
       setBackupMessage(parsed.message, true)
       return
@@ -270,17 +262,16 @@ async function onImport(event: Event): Promise<void> {
 
     <div class="mt-8">
       <p class="kicker">Dati e backup</p>
-      <p class="mt-2 max-w-md text-sm text-muted">Scarica le sessioni salvate o unisci un backup JSON. Le sessioni già presenti non vengono duplicate.</p>
+      <p class="mt-2 max-w-md text-sm text-muted">Scarica le sessioni in CSV oppure importa un CSV esportato da Timer Studio. Le sessioni già presenti non vengono duplicate.</p>
       <div class="mt-4 grid max-w-md gap-3">
-        <button type="button" class="btn btn-secondary" :disabled="!loaded" @click="exportJson">Esporta JSON</button>
-        <button type="button" class="btn btn-secondary" :disabled="!loaded" @click="exportCsv">Esporta CSV</button>
-        <button type="button" class="btn btn-secondary" :disabled="importing" @click="pickImport">Importa JSON</button>
+        <button type="button" class="btn btn-secondary" :disabled="!loaded" @click="exportCsv">Esporta</button>
+        <button type="button" class="btn btn-secondary" :disabled="importing" @click="pickImport">Importa</button>
       </div>
       <input
         ref="fileInput"
         class="file-input"
         type="file"
-        accept=".json,application/json"
+        accept=".csv,text/csv"
         tabindex="-1"
         aria-hidden="true"
         @change="onImport"
