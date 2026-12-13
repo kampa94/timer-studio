@@ -9,7 +9,6 @@ import {
   isUsableActiveSession,
   markBell,
   pauseSession,
-  phaseActionLabel,
   resumeSession,
   sumSegments,
   totalElapsed,
@@ -81,12 +80,6 @@ describe('timer math', () => {
     expect(snap.pauseMs).toBe(6_500)
     expect(snap.totalMs).toBe(9_000)
     expect(snap.studyMs + snap.pauseMs).toBe(snap.totalMs)
-  })
-
-  it('labels the single control Start, Pausetta?, or Sono concentrato a bomba!', () => {
-    expect(phaseActionLabel('idle')).toBe('Start')
-    expect(phaseActionLabel('study')).toBe('Pausetta?')
-    expect(phaseActionLabel('pause')).toBe('Sono concentrato a bomba!')
   })
 
   it('opens study again when the session is idle, without moving the start', () => {

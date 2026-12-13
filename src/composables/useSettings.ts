@@ -22,10 +22,20 @@ export async function loadSettings(): Promise<Settings> {
   return settings.value
 }
 
-function savedMessage(
-  partial: Partial<Pick<Settings, 'theme' | 'defaultDurationMinutes' | 'keepScreenAwake'>>,
-  next: Settings,
-): string {
+type SettingsPatch = Partial<Pick<
+  Settings,
+  'theme' | 'defaultDurationMinutes' | 'keepScreenAwake' | 'presenceCheckEnabled' | 'presenceCheckIntervalMinutes'
+>>
+
+function savedMessage(partial: SettingsPatch, next: Settings): string {
+  if (partial.presenceCheckEnabled !== undefined) {
+    return next.presenceCheckEnabled
+      ? 'Controllo presenza attivato'
+      : 'Controllo presenza disattivato'
+  }
+  if (partial.presenceCheckIntervalMinutes !== undefined) {
+    return `Controllo ogni ${next.presenceCheckIntervalMinutes} minuti`
+  }
   if (partial.keepScreenAwake !== undefined) {
     return next.keepScreenAwake
       ? 'Lo schermo resta acceso durante la sessione'
@@ -38,7 +48,7 @@ function savedMessage(
 }
 
 export function useSettings() {
-  async function update(partial: Partial<Pick<Settings, 'theme' | 'defaultDurationMinutes' | 'keepScreenAwake'>>): Promise<void> {
+  async function update(partial: SettingsPatch): Promise<void> {
     const next = normalizeSettings({ ...settings.value, ...partial })
     settings.value = next
     applyTheme(next.theme)
@@ -66,5 +76,21 @@ export function useSettings() {
     return update({ keepScreenAwake })
   }
 
-  return { settings, status, setTheme, setDefaultDurationMinutes, setKeepScreenAwake }
+  function setPresenceCheckEnabled(presenceCheckEnabled: boolean): Promise<void> {
+    return update({ presenceCheckEnabled })
+  }
+
+  function setPresenceCheckIntervalMinutes(minutes: number): Promise<void> {
+    return update({ presenceCheckIntervalMinutes: minutes })
+  }
+
+  return {
+    settings,
+    status,
+    setTheme,
+    setDefaultDurationMinutes,
+    setKeepScreenAwake,
+    setPresenceCheckEnabled,
+    setPresenceCheckIntervalMinutes,
+  }
 }

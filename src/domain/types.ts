@@ -53,13 +53,23 @@ export interface Settings {
   defaultDurationMinutes: number
   theme: Theme
   keepScreenAwake: boolean
+  /** "Stai ancora studiando?" after a stretch of effective study. Off unless the device opts in. */
+  presenceCheckEnabled: boolean
+  /** Minutes of effective study between check-ins. */
+  presenceCheckIntervalMinutes: number
 }
+
+export const PRESENCE_INTERVAL_DEFAULT_MINUTES = 30
+export const PRESENCE_INTERVAL_MIN_MINUTES = 1
+export const PRESENCE_INTERVAL_MAX_MINUTES = 240
 
 export const DEFAULT_SETTINGS: Settings = {
   id: 'settings',
   defaultDurationMinutes: DEFAULT_DURATION_MINUTES,
   theme: 'light',
   keepScreenAwake: false,
+  presenceCheckEnabled: false,
+  presenceCheckIntervalMinutes: PRESENCE_INTERVAL_DEFAULT_MINUTES,
 }
 
 export type SessionPhase = 'study' | 'pause' | 'idle'

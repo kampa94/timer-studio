@@ -35,13 +35,6 @@ export function currentPhase(segments: readonly Segment[]): SessionPhase {
   return 'idle'
 }
 
-/** Label of the single timer control. Idle is the session that has not started. */
-export function phaseActionLabel(phase: SessionPhase): 'Start' | 'Pausetta?' | 'Sono concentrato a bomba!' {
-  if (phase === 'study') return 'Pausetta?'
-  if (phase === 'pause') return 'Sono concentrato a bomba!'
-  return 'Start'
-}
-
 export function deriveSnapshot(session: ActiveSession, nowMs: number): TimerSnapshot {
   const totalMs = totalElapsed(session, nowMs)
   return {

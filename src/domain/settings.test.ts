@@ -23,6 +23,21 @@ describe('normalizeSettings', () => {
       theme: 'dark',
       defaultDurationMinutes: 25,
       keepScreenAwake: false,
+      presenceCheckEnabled: false,
+      presenceCheckIntervalMinutes: 30,
     })
+  })
+
+  it('keeps the presence check off for records saved before it existed, and clamps a custom interval', () => {
+    expect(normalizeSettings(null).presenceCheckEnabled).toBe(false)
+    expect(normalizeSettings({}).presenceCheckIntervalMinutes).toBe(30)
+    expect(normalizeSettings({ presenceCheckEnabled: true }).presenceCheckEnabled).toBe(true)
+    expect(normalizeSettings({ presenceCheckEnabled: false }).presenceCheckEnabled).toBe(false)
+    expect(normalizeSettings({ presenceCheckEnabled: 1 as unknown as boolean }).presenceCheckEnabled).toBe(false)
+    expect(normalizeSettings({ presenceCheckIntervalMinutes: 45 }).presenceCheckIntervalMinutes).toBe(45)
+    expect(normalizeSettings({ presenceCheckIntervalMinutes: 0 }).presenceCheckIntervalMinutes).toBe(1)
+    expect(normalizeSettings({ presenceCheckIntervalMinutes: 999 }).presenceCheckIntervalMinutes).toBe(240)
+    expect(normalizeSettings({ presenceCheckIntervalMinutes: 12.6 }).presenceCheckIntervalMinutes).toBe(13)
+    expect(normalizeSettings({ presenceCheckIntervalMinutes: Number.NaN }).presenceCheckIntervalMinutes).toBe(30)
   })
 })

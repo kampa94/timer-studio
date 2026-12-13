@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import CloseConfirm from '../components/CloseConfirm.vue'
 import CloseFab from '../components/CloseFab.vue'
 import CounterCard from '../components/CounterCard.vue'
@@ -8,14 +8,16 @@ import PageIntro from '../components/PageIntro.vue'
 import SplitBar from '../components/SplitBar.vue'
 import SubjectField from '../components/SubjectField.vue'
 import TotalClock from '../components/TotalClock.vue'
+import { cancelPresenceCheck, setPresenceCheckHeld } from '../composables/useCheckIn'
 import { useSessions } from '../composables/useSessions'
 import { useSettings } from '../composables/useSettings'
 import { useTimer } from '../composables/useTimer'
 import { reduceClosePrompt, type ClosePromptAction } from '../domain/closeConfirm'
+import { counterCardState, type CounterTarget } from '../domain/counters'
 import { durationToMs, joinMinutes, splitMinutes } from '../domain/duration'
 import { countdownCaption, displaySubject, formatClock, formatDateTime, formatSignedClock, scartoPhrase } from '../domain/format'
 import { buildRing } from '../domain/ring'
-import { phaseActionLabel } from '../domain/timer'
+import type { SessionPhase } from '../domain/types'
 
 const { settings } = useSettings()
 const { active, summary, snapshot, busy, nowMs, startNew, pause, resume, close, dismissSummary } = useTimer()
@@ -45,6 +47,9 @@ onMounted(() => {
 
 const plannedMinutes = computed(() => joinMinutes(hours.value, minutes.value))
 const tooShort = computed(() => plannedMinutes.value < 1)
+const phase = computed<SessionPhase>(() => snapshot.value?.phase ?? 'idle')
+const studyCard = computed(() => counterCardState(phase.value, 'study'))
+const pauseCard = computed(() => counterCardState(phase.value, 'pause'))
 const ring = computed(() => {
   if (!active.value) return { progress: 0, arcs: [] }
   return buildRing({
@@ -54,7 +59,31 @@ const ring = computed(() => {
     segments: active.value.segments,
   })
 })
-const toggleLabel = computed(() => phaseActionLabel(snapshot.value?.phase ?? 'idle'))
+watch(confirming, (value) => setPresenceCheckHeld(value))
+onBeforeUnmount(() => setPresenceCheckHeld(false))
+
+function counterDisabled(target: CounterTarget): boolean {
+  const card = target === 'study' ? studyCard.value : pauseCard.value
+  if (card.action === 'ignore') return phase.value === 'idle'
+  if (busy.value) return true
+  if (card.action === 'start' && tooShort.value) return true
+  return false
+}
+
+async function onCounter(target: CounterTarget): Promise<void> {
+  const card = target === 'study' ? studyCard.value : pauseCard.value
+  if (card.action === 'ignore' || busy.value) return
+  if (card.action === 'start') {
+    await onStart()
+    return
+  }
+  if (card.action === 'pause') {
+    cancelPresenceCheck()
+    await pause()
+    return
+  }
+  await resume()
+}
 
 function resetDraft(): void {
   const parts = splitMinutes(settings.value.defaultDurationMinutes)
@@ -62,15 +91,6 @@ function resetDraft(): void {
   minutes.value = parts.minutes
   subject.value = ''
   durationTouched.value = false
-}
-
-async function onToggle(): Promise<void> {
-  if (busy.value || !snapshot.value) return
-  if (snapshot.value.phase === 'study') {
-    await pause()
-    return
-  }
-  await resume()
 }
 
 async function onStart(): Promise<void> {
@@ -90,6 +110,7 @@ async function onClose(): Promise<void> {
 
 function requestClose(): void {
   if (busy.value) return
+  cancelPresenceCheck()
   const next = reduceClosePrompt(confirming.value ? 'open' : 'closed', 'request')
   confirming.value = next.prompt === 'open'
 }
@@ -137,25 +158,27 @@ async function confirmClose(): Promise<void> {
         label="Tempo sul pezzo"
         :time="formatClock(snapshot.studyMs)"
         tone="study"
-        :active="snapshot.phase === 'study'"
+        :active="studyCard.pressed"
+        :interactive="studyCard.interactive"
+        :disabled="counterDisabled('study')"
+        :cue="studyCard.cue"
+        :ariaLabel="studyCard.ariaLabel"
+        @click="onCounter('study')"
       />
       <CounterCard
         label="Tempo cazzeggio"
         :time="formatClock(snapshot.pauseMs)"
         tone="pause"
-        :active="snapshot.phase === 'pause'"
+        :active="pauseCard.pressed"
+        :interactive="pauseCard.interactive"
+        :disabled="counterDisabled('pause')"
+        :cue="pauseCard.cue"
+        :ariaLabel="pauseCard.ariaLabel"
+        @click="onCounter('pause')"
       />
     </div>
 
     <p class="mt-4 text-center text-sm text-muted">Il totale continua anche in pausa, fino alla chiusura.</p>
-    <button
-      type="button"
-      class="btn btn-primary mt-4"
-      :disabled="busy"
-      @click="onToggle"
-    >
-      {{ toggleLabel }}
-    </button>
     <CloseFab ref="closeFab" :disabled="busy" @click="requestClose" />
     <CloseConfirm
       v-if="confirming"
@@ -202,7 +225,7 @@ async function confirmClose(): Promise<void> {
     <PageIntro
       kicker="Nuova sessione"
       title="Pausetta?"
-      lead="Il tempo totale parte al primo Start e non si ferma più, perchè le pause sono la parte piu importante dello studio. Quando vai in pausa ricorda di premere il pulsante 'Pausetta' e quando sei sul pezzo premi 'Sono concentrato a bomba!'"
+      lead="Il tempo totale parte quando tocchi Tempo sul pezzo e non si ferma più, perché le pause sono la parte più importante dello studio. Tocca l'altro contatore per la pausetta e, quando torni sul pezzo, tocca di nuovo Tempo sul pezzo."
     />
     <form class="grid gap-6" @submit.prevent="onStart">
       <SubjectField v-model="subject" :suggestions="subjects" />
@@ -213,7 +236,30 @@ async function confirmClose(): Promise<void> {
         </div>
         <p v-if="tooShort" class="mt-2 text-sm text-danger">Indica almeno un minuto.</p>
       </div>
-      <button type="submit" class="btn btn-primary" :disabled="tooShort || busy">Start</button>
+      <div class="grid grid-cols-2 gap-3">
+        <CounterCard
+          label="Tempo sul pezzo"
+          :time="formatClock(0)"
+          tone="study"
+          :active="studyCard.pressed"
+          :interactive="studyCard.interactive"
+          :disabled="counterDisabled('study')"
+          :cue="studyCard.cue"
+          :ariaLabel="studyCard.ariaLabel"
+          @click="onCounter('study')"
+        />
+        <CounterCard
+          label="Tempo cazzeggio"
+          :time="formatClock(0)"
+          tone="pause"
+          :active="pauseCard.pressed"
+          :interactive="pauseCard.interactive"
+          :disabled="counterDisabled('pause')"
+          :cue="pauseCard.cue"
+          :ariaLabel="pauseCard.ariaLabel"
+          @click="onCounter('pause')"
+        />
+      </div>
     </form>
   </section>
 </template>
