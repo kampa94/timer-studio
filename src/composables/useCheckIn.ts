@@ -51,6 +51,12 @@ export function cancelPresenceCheck(): void {
   closePresenceNotification()
 }
 
+/** Esci senza salvare: drop the popup, its countdown, and any automatic-pause notice. */
+export function resetPresenceCheck(): void {
+  checkIn.value = createCheckInState()
+  closePresenceNotification()
+}
+
 export function installCheckIn(): void {
   if (installed) return
   installed = true

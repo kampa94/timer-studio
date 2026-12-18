@@ -250,6 +250,12 @@ textarea.field {
   border-color: var(--app-danger);
 }
 
+.btn-discard {
+  background: color-mix(in srgb, var(--app-danger) 8%, transparent);
+  color: var(--app-danger);
+  border-color: color-mix(in srgb, var(--app-danger) 70%, var(--app-line));
+}
+
 .icon-button {
   display: inline-flex;
   align-items: center;
@@ -734,6 +740,11 @@ textarea.field {
   padding: 1.4rem 1.25rem 1.2rem;
 }
 
+.confirm-dialog .btn:focus-visible {
+  outline: 2px solid var(--app-study);
+  outline-offset: 3px;
+}
+
 .confirm-title {
   margin: 0;
   font-family: "Fraunces Variable", "Fraunces", ui-serif, Georgia, serif;
@@ -787,9 +798,24 @@ textarea.field {
   margin-top: 1.35rem;
 }
 
+.confirm-actions-close .btn {
+  min-width: 0;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+
 @media (min-width: 480px) {
   .confirm-actions {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .confirm-actions.confirm-actions-close {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .confirm-actions-close .btn-discard {
+    grid-column: 1 / -1;
   }
 }
 

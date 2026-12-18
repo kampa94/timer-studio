@@ -31,6 +31,7 @@ describe('Sidebar title', () => {
     expect(link.classes()).toContain('brand-link')
     expect(link.text()).toContain('Timer Studio')
     expect(link.text()).toContain('a due contatori')
+    expect(wrapper.text()).toContain('v1.2.0')
     expect(link.find('.logo-mark').exists()).toBe(true)
     expect(link.element.tagName).toBe('A')
     wrapper.unmount()
