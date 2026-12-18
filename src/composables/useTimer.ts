@@ -147,6 +147,33 @@ export function useTimer() {
     }
   }
 
+  /**
+   * Drop the running or paused session without writing it to Storico.
+   * Clears the active-session row so a reload cannot recover it, and leaves
+   * no summary card. The screen wake lock follows `active` and lets go.
+   */
+  async function discard(): Promise<boolean> {
+    const current = active.value
+    if (!current || busy.value) return false
+    const now = Date.now()
+    active.value = null
+    summary.value = null
+    nowMs.value = now
+    busy.value = true
+    try {
+      await enqueue(() => sessionRepository.clearActive())
+      clearError()
+      return true
+    } catch {
+      active.value = current
+      summary.value = null
+      reportError(STORAGE_ERROR)
+      return false
+    } finally {
+      busy.value = false
+    }
+  }
+
   function dismissSummary(): void {
     summary.value = null
   }
@@ -162,6 +189,7 @@ export function useTimer() {
     pause: () => transition(pauseSession),
     resume: () => transition(resumeSession),
     close,
+    discard,
     dismissSummary,
   }
 }

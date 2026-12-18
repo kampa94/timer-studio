@@ -8,7 +8,7 @@ import PageIntro from '../components/PageIntro.vue'
 import SplitBar from '../components/SplitBar.vue'
 import SubjectField from '../components/SubjectField.vue'
 import TotalClock from '../components/TotalClock.vue'
-import { cancelPresenceCheck, setPresenceCheckHeld } from '../composables/useCheckIn'
+import { cancelPresenceCheck, resetPresenceCheck, setPresenceCheckHeld } from '../composables/useCheckIn'
 import { useSessions } from '../composables/useSessions'
 import { useSettings } from '../composables/useSettings'
 import { useTimer } from '../composables/useTimer'
@@ -20,7 +20,7 @@ import { buildRing } from '../domain/ring'
 import type { SessionPhase } from '../domain/types'
 
 const { settings } = useSettings()
-const { active, summary, snapshot, busy, nowMs, startNew, pause, resume, close, dismissSummary } = useTimer()
+const { active, summary, snapshot, busy, nowMs, startNew, pause, resume, close, discard, dismissSummary } = useTimer()
 const { subjects, refresh } = useSessions()
 
 const subject = ref('')
@@ -127,6 +127,14 @@ async function confirmClose(): Promise<void> {
   if (!next.save) return
   await onClose()
 }
+
+async function discardClose(): Promise<void> {
+  const next = reduceClosePrompt('open', 'discard')
+  if (!next.discard) return
+  resetPresenceCheck()
+  const discarded = await discard()
+  if (discarded) confirming.value = false
+}
 </script>
 
 <template>
@@ -187,6 +195,7 @@ async function confirmClose(): Promise<void> {
       @escape="dismissConfirm('escape')"
       @backdrop="dismissConfirm('backdrop')"
       @confirm="confirmClose"
+      @discard="discardClose"
     />
   </section>
 
