@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import { Analytics } from '@vercel/analytics/vue'
 import { installAudioUnlock } from './audio/bell'
 import AppShell from './components/AppShell.vue'
 import { installCheckIn } from './composables/useCheckIn'
@@ -17,4 +18,5 @@ onMounted(() => {
 
 <template>
   <AppShell />
+  <Analytics />
 </template>
