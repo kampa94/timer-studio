@@ -19,4 +19,5 @@ onMounted(() => {
 <template>
   <Analytics />
   <AppShell />
+  <Analytics />
 </template>
